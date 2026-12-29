@@ -1,0 +1,146 @@
+# Build Decisions: AI Proposal Application
+
+Status: **confirmed 2026-12-29**, delivery due 2027-01-01
+
+This records what was decided while reviewing the technical document. Where the two disagree, this file wins. Section 9 lists defaults that were confirmed with the record but not discussed one by one.
+
+## 1. Scope
+
+- Build the full technical specification, plus the seven PRD scenarios.
+- No grading rubric is known. The target is a production-ready product with realistic edge cases and defensive engineering.
+- Fictional client data only, stated in the UI. Controls are built as if real data were coming, with a documented go-live checklist.
+- Code goes to the owner's own repository, not `quadri40/aat-c3-week-3-proposal-app`.
+
+**Production ready includes:** automated tests on every push, database migrations, health checks, login rate limits, structured logs, a tested backup restore, and the go-live checklist.
+
+**Excluded, and documented as such:** single sign-on, multiple companies, malware scanning, OCR, multi-region hosting, load testing, DOCX export, e-signature, and a client accept button.
+
+## 2. Stack and hosting
+
+| Part | Decision |
+| --- | --- |
+| Frontend | Next.js with TypeScript |
+| Backend | FastAPI |
+| Database | Postgres with pgvector |
+| Jobs | Queue in Postgres, with a separate always-on worker. No Redis |
+| Hosting | Fly.io. The web and API servers may sleep when idle |
+| Hosting budget | $10 total for a limited period |
+| AI testing budget | Separate, $15, enforced by the app alongside a daily cap |
+
+Fly offers spending alerts but no documented hard cap, so hosting spend must be watched and the app shut down on time.
+
+## 3. People and permissions
+
+| Role | Can do |
+| --- | --- |
+| Salesperson | Create, edit, generate, submit, withdraw and send their own proposals |
+| Approver | Take any proposal from a shared queue, then approve or reject with a comment |
+| Admin | Manage users, model settings and the company library |
+
+- Accounts are seeded. There is no public signup. Reviewers get demo credentials.
+- Nobody can approve their own proposal. The server enforces this.
+- Approvers are alerted by email. Approval does not send; the owning salesperson presses Send.
+
+## 4. Proposal lifecycle
+
+`DRAFT` -> `EXTRACTING` -> `AWAITING_VERIFICATION` -> `GENERATING` -> `IN_REVIEW` -> `PENDING_APPROVAL` -> `APPROVED` -> `DELIVERING` -> `SENT`
+
+Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
+
+- The form is the source of truth and call notes are optional. Without notes, `DRAFT` goes straight to `GENERATING`.
+- Extraction fills only empty fields. Conflicts are shown for the salesperson to resolve.
+- Rejection is a recorded event with a required comment, and the status returns to `IN_REVIEW`.
+- Content is locked in `PENDING_APPROVAL`. The salesperson can withdraw it.
+- Editing an approved proposal cancels the approval and returns it to `IN_REVIEW`.
+- `SENT` is permanent. Later changes create a new revision that needs fresh approval.
+
+## 5. Generation
+
+- Client name, client email, company name and needs summary are required before generating.
+- Other gaps are marked `[MISSING]`. Any unresolved marker blocks submission for approval, with no override.
+- Code inserts price and timeline exactly as entered. The AI never writes or rewrites them.
+- Deliverables may only expand on the recommended services. The approach may be AI-drafted, and is labelled as AI-proposed for reviewers.
+- No model is hardcoded. An Admin sets model, effort and fallback separately for extraction, generation and regeneration, from a tested list. API keys stay in server secrets.
+- Starting default: Claude Opus 5.6, which requires 30-day data retention. Fallback: OpenAI.
+- Each draft records its provider, model and prompt version. Reviewers see when the fallback wrote it.
+
+### Supporting material
+
+- Files: PDF, DOCX, TXT and Markdown, up to 10 MB each and five per proposal. Scanned PDFs are rejected with a clear message.
+- Two separate search pools: files private to each proposal, and an Admin-managed library of non-client-specific material. Past client proposals are never searchable.
+- Embeddings: Voyage `voyage-4`, stored in pgvector.
+- Notetaker webhook: one generic signed endpoint that creates a draft with the transcript. Tested with simulated calls.
+
+### Masking client details
+
+Client identifiers are replaced with placeholders before any text leaves for Anthropic, OpenAI or Voyage, and restored afterwards by our own code.
+
+- **Masked:** the known form values (client name, client email, company name, salesperson name) wherever they appear, plus emails and phone numbers found by pattern. This covers the form, call notes, uploaded files and regenerated sections.
+- **Before extraction:** client name, client email, company name and salesperson name must be filled in before call notes can be extracted, so we know what to mask. Webhook drafts wait in `DRAFT` until someone fills them in.
+- **Consistent:** the same value gets the same placeholder throughout a proposal. The mapping stays in our database, is never logged, and is deleted with the proposal content.
+- **Where:** in the LLM adapter, so the fallback provider is covered too, and before text is embedded.
+- **Restoring:** by code only, never by another LLM call. An altered or invented placeholder triggers the bounded retry, then `GENERATION_FAILED`. A missing one does so only in a section that requires it, because pricing or timeline may have no reason to name the client. An unrestored placeholder blocks submission for approval.
+- **Not covered:** other names in free text, and context that identifies a client indirectly. Automatic name detection is a go-live checklist item. Masked data is still personal data because it can be reversed.
+
+## 6. Delivery
+
+- Email goes through **Resend's API, not SMTP**. The API documents email IDs and duplicate handling; the SMTP docs leave both unclear.
+- Sent from a verified subdomain of the owner's domain. A server-side allowlist limits recipients.
+- Retries reuse one idempotency key and are safe for 24 hours. Sends still unresolved after that become `DELIVERY_UNCERTAIN` and need a person to check them.
+- `SENT` means Resend accepted the email. Delivered and bounced are tracked separately through signed webhooks. A bounce alerts the salesperson.
+- The client gets an unguessable link to the exact approved PDF. It expires after 30 days and can be revoked.
+- The client page is plain: the PDF and a download button, with no logo.
+- Link access logs record time, link, browser type and a shortened IP address, and are deleted after 90 days. They are shown as "link accessed", because email scanners also open links.
+
+## 7. Audit and data deletion
+
+- The permanent audit log keeps IDs, timestamps, approver, model details and a content hash.
+- Proposal content is stored separately and can be deleted without breaking the log.
+- Retention periods go in the go-live checklist.
+
+## 8. Evidence and plan
+
+- **Quality:** about 10 fictional briefs, including incomplete, contradictory and prompt-injection cases. Automated checks cover exact price and timeline, marked gaps and invented claims. An AI judge scores relevance, clarity and tone. The owner scores at least five proposals to check the judge.
+- **Reliability:** hundreds of failover runs against simulated outages, and about 30 live generations for schema validity and speed. Report actual counts, not a claimed 99%.
+- **PRD:** an evidence table covering all seven scenarios.
+
+| Day | Work |
+| --- | --- |
+| 1 (Dec 30) | Login, roles, intake, lifecycle, audit log, Claude generation with masking, first deployment |
+| 2 (Dec 31) | Section editing, approval, PDF, email, files and RAG, extraction |
+| 3 (Jan 1) | Failover, admin settings, webhook, failure tests, evaluation, documentation |
+
+**If time runs short, cut in this order:** webhook, admin screens (falling back to config files), automatic failover. Never cut the approval gate, audit log, masking, error handling or evaluation.
+
+## 9. Defaults not discussed
+
+| Default | Reason |
+| --- | --- |
+| The PDF is created when a proposal is submitted, and approval is tied to that file | The approver sees exactly what the client will get |
+| Sections are edited as Markdown | Simple to store, compare and sanitize |
+| PDFs are made with WeasyPrint, with remote resources blocked | Lighter and safer than running a browser |
+| Uploaded files and PDFs are stored in Postgres | The API and worker both need them, and volumes are small |
+| A failed extraction returns to `DRAFT` with the error shown | No typed input is lost |
+| Quality pass mark: every automated check passes, and the AI judge averages at least 4 out of 5 | The spec sets no quality threshold |
+
+## 10. Changes to the technical document
+
+| Original | Now |
+| --- | --- |
+| Every proposal passes through `EXTRACTING` | Only proposals with call notes |
+| `REJECTED` is a state | It is an event; status returns to `IN_REVIEW` |
+| No state for an unknown send result | `DELIVERY_UNCERTAIN` added |
+| Two roles | Admin added |
+| Client details sent to providers as written | Known identifiers masked first, then restored by code |
+| PDF or DOCX export | PDF only |
+| The exported document is emailed | A link to it is emailed |
+| Immutable log holds the full proposal | It holds a hash; content is deletable |
+| Targets of 99% or more | Actual run counts reported |
+
+## 11. Needed from the owner
+
+- [ ] The domain, and access to its DNS settings
+- [ ] Inboxes allowed to receive demo emails
+- [ ] Repository URL
+- [ ] Accounts and API keys for Anthropic, OpenAI, Voyage, Resend and Fly.io, set as secrets and never committed or pasted into chat
+- [ ] Testing evidence table and reflection sheet from the project page, if available

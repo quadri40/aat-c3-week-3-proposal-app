@@ -1,0 +1,24 @@
+app = "koya-proposals-web"
+primary_region = "iad"
+
+[build]
+
+[env]
+  API_ORIGIN = "http://koya-proposals-api.flycast"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    path = "/login"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

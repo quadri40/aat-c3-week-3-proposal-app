@@ -1,0 +1,36 @@
+app = "koya-proposals-api"
+primary_region = "iad"
+
+[build]
+
+[deploy]
+  release_command = "alembic upgrade head"
+
+[env]
+  ENVIRONMENT = "production"
+  COOKIE_SECURE = "true"
+  CLIENT_IP_HEADER = "x-client-ip"
+
+[processes]
+  api = "uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+  worker = "python -m app.worker"
+
+# Reached only over Fly's private network (see README), so plain HTTP is expected.
+[http_service]
+  processes = ["api"]
+  internal_port = 8000
+  force_https = false
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+# The worker has no service, so nothing puts it to sleep.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
