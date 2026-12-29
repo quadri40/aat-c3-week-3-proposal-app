@@ -25,7 +25,7 @@ This records what was decided while reviewing the technical document. Where the 
 | Jobs | Queue in Postgres, with a separate always-on worker. No Redis |
 | Hosting | Fly.io. The web and API servers may sleep when idle |
 | Hosting budget | $10 total for a limited period |
-| AI testing budget | Separate, $15, enforced by the app alongside a daily cap |
+| AI testing budget | Separate, $15, enforced by the app alongside a daily cap. A model call that gets no answer counts at a high estimate, marked `unknown`, because it may still be charged |
 
 Fly offers spending alerts but no documented hard cap, so hosting spend must be watched and the app shut down on time.
 

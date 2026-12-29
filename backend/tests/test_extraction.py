@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import select, text
 
 from app import worker
-from app.llm.providers import provider_error
+from app.llm.providers import ProviderError
 from app.models import AuditEntry
 from tests.conftest import GOOD_DRAFT, INTAKE
 
@@ -119,7 +119,7 @@ def test_invented_or_changed_details_are_sent_back(start, provider, wrong):
 @pytest.mark.parametrize(
     ("steps", "code"),
     [
-        ([provider_error("LLM_TIMEOUT", "slow", retryable=True)], "LLM_TIMEOUT"),
+        ([ProviderError("LLM_TIMEOUT", "slow", retryable=True)] * 2, "LLM_TIMEOUT"),
         (["nonsense", "nonsense"], "LLM_OUTPUT_INVALID"),
         ([dict.fromkeys(FOUND, "") | {"open_questions": []}], "NOTHING_EXTRACTED"),
     ],

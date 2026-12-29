@@ -8,8 +8,9 @@ from alembic.migration import MigrationContext
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 
+from app.config import get_settings
 from app.db import engine
-from app.llm.providers import Completion, provider_error
+from app.llm.providers import Completion, ProviderError
 from app.logs import JsonFormatter
 from app.models import AiUsage, AuditEntry, Base, Job, Proposal, ProposalContent, ProposalMask
 from app.worker import run_once
@@ -117,7 +118,9 @@ def test_bad_output_is_retried_once_then_fails_safely(sign_in, provider, db, bad
 
 def test_provider_outage_keeps_input_and_can_be_retried(sign_in, provider, db):
     client = sign_in("sales")
-    proposal, _ = drafted(client, provider, provider_error("LLM_TIMEOUT", "Too slow.", retryable=True))
+    slow = ProviderError("LLM_TIMEOUT", "Too slow.", retryable=True, maybe_billed=True)
+    proposal, _ = drafted(client, provider, slow, slow)
+    assert proposal["failure"]["code"] == "LLM_TIMEOUT"
     assert proposal["status"] == "GENERATION_FAILED"
     assert proposal["intake"] == INTAKE
     # The failure can be traced back to the request that caused it.
@@ -318,3 +321,35 @@ def test_errors_share_one_shape(sign_in):
 def test_migrations_match_models():
     with engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+
+
+def lost(**more):
+    return ProviderError("LLM_TIMEOUT", "Too slow.", retryable=True, maybe_billed=True, **more)
+
+
+def test_calls_without_an_answer_count_as_spent(sign_in, provider, db):
+    client = sign_in("sales")
+    proposal, _ = drafted(client, provider, lost(), GOOD_DRAFT)
+    assert proposal["status"] == "IN_REVIEW"  # The second try saved it.
+    unknown, ok = db.scalars(select(AiUsage).order_by(AiUsage.id)).all()
+    assert (unknown.outcome, ok.outcome) == ("unknown", "ok")
+    assert unknown.output_tokens == get_settings().llm_max_output_tokens
+    assert unknown.input_tokens > ok.input_tokens and unknown.cost_usd > ok.cost_usd > 0
+
+
+@pytest.mark.parametrize("code", ["LLM_RATE_LIMITED", "LLM_UNREACHABLE", "LLM_AUTH_FAILED"])
+def test_calls_that_were_refused_cost_nothing(sign_in, provider, db, code):
+    refused = ProviderError(code, "No.", retryable=code != "LLM_AUTH_FAILED")
+    proposal, fake = drafted(sign_in("sales"), provider, refused, refused)
+    assert proposal["failure"]["code"] == code
+    assert len(fake.prompts) == (1 if code == "LLM_AUTH_FAILED" else 2)
+    assert db.scalars(select(AiUsage)).all() == []
+
+
+def test_an_estimate_can_reach_the_limit_and_stops_the_retry(sign_in, provider, db):
+    client = sign_in("sales")
+    with spend(db, "2.95"):
+        proposal, fake = drafted(client, provider, lost(), GOOD_DRAFT)
+    assert len(fake.prompts) == 1
+    assert proposal["failure"]["code"] == "LLM_TIMEOUT"
+    assert generate(client, proposal).json()["error"]["code"] == "AI_BUDGET_REACHED"

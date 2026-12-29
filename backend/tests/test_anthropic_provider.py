@@ -67,29 +67,44 @@ def test_unfinished_replies_are_flagged(stop):
 
 
 @pytest.mark.parametrize(
-    ("status", "code", "retryable"),
+    ("status", "code", "retryable", "maybe_billed"),
     [
-        (401, "LLM_AUTH_FAILED", False),
-        (400, "LLM_PROVIDER_ERROR", False),
-        (429, "LLM_RATE_LIMITED", True),
-        (529, "LLM_PROVIDER_ERROR", True),
+        (401, "LLM_AUTH_FAILED", False, False),
+        (400, "LLM_PROVIDER_ERROR", False, False),
+        (429, "LLM_RATE_LIMITED", True, False),
+        (529, "LLM_PROVIDER_ERROR", True, False),
+        (504, "LLM_PROVIDER_ERROR", True, True),
     ],
 )
-def test_http_errors(status, code, retryable):
+def test_http_errors(status, code, retryable, maybe_billed):
     body = {"type": "error", "error": {"type": "x", "message": "secret detail"}}
     with pytest.raises(AppError) as caught:
-        call(lambda _: httpx2.Response(status, json=body))
+        call(lambda _: httpx2.Response(status, json=body, headers={"retry-after": "3"}))
     assert (caught.value.code, caught.value.retryable) == (code, retryable)
+    assert caught.value.maybe_billed is maybe_billed
+    assert caught.value.wait == (3 if retryable else caught.value.wait)
     assert "secret" not in caught.value.message
 
 
 @pytest.mark.parametrize(
-    ("error", "code"), [(httpx2.ReadTimeout, "LLM_TIMEOUT"), (httpx2.ConnectError, "LLM_UNREACHABLE")]
+    ("error", "code", "maybe_billed"),
+    [
+        (httpx2.ReadTimeout, "LLM_TIMEOUT", True),
+        (httpx2.ConnectTimeout, "LLM_TIMEOUT", False),
+        (httpx2.ReadError, "LLM_UNREACHABLE", True),
+        (httpx2.RemoteProtocolError, "LLM_UNREACHABLE", True),
+        (httpx2.ConnectError, "LLM_UNREACHABLE", False),
+    ],
 )
-def test_network_errors(error, code):
+def test_network_errors(error, code, maybe_billed):
     def handler(request):
         raise error("x", request=request)
 
     with pytest.raises(AppError) as caught:
         call(handler)
-    assert caught.value.code == code
+    assert (caught.value.code, caught.value.maybe_billed) == (code, maybe_billed)
+
+
+def test_the_sdk_never_retries_on_its_own():
+    # A hidden second attempt would be missing from the spending limits.
+    assert AnthropicProvider("test-key", timeout=5, max_tokens=8000)._client.max_retries == 0

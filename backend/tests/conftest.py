@@ -131,6 +131,8 @@ class FakeProvider:
 
 @pytest.fixture
 def provider(monkeypatch):
+    monkeypatch.setattr(gateway, "_WAIT_SECONDS", 0)
+
     def install(*steps) -> FakeProvider:
         fake = FakeProvider(*steps)
         monkeypatch.setattr(gateway, "get_provider", lambda name: fake)

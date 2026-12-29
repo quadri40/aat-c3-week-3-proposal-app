@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import Any, Protocol
 
 import anthropic
+import httpx2
 
 from app.config import get_settings
 from app.errors import AppError
@@ -29,15 +30,40 @@ class Provider(Protocol):
     ) -> Completion: ...
 
 
-def provider_error(code: str, message: str, *, retryable: bool) -> AppError:
-    return AppError(code, message, status=502, stage="generation", retryable=retryable)
+class ProviderError(AppError):
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        retryable: bool,
+        maybe_billed: bool = False,
+        wait: float | None = None,
+    ):
+        super().__init__(code, message, status=502, stage="generation", retryable=retryable)
+        # The request may have been processed, and charged for, without us getting the answer.
+        self.maybe_billed = maybe_billed
+        # Seconds the provider asked us to wait before trying again.
+        self.wait = wait
+
+
+# These fail before anything is sent, so they can't cost anything.
+_NEVER_SENT = (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout)
+
+
+def _wait(exc: anthropic.APIStatusError) -> float | None:
+    try:
+        return float(exc.response.headers["retry-after"])
+    except (KeyError, ValueError):
+        return None
 
 
 class AnthropicProvider:
     name = "anthropic"
 
     def __init__(self, api_key: str, timeout: float, max_tokens: int):
-        self._client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=1)
+        # The gateway retries instead, so that every attempt is counted.
+        self._client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=0)
         self._max_tokens = max_tokens
 
     def complete(
@@ -55,29 +81,41 @@ class AnthropicProvider:
                 },
             )
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
-            raise provider_error(
+            raise ProviderError(
                 "LLM_AUTH_FAILED", "The AI provider rejected our credentials. Tell an admin.", retryable=False
             ) from exc
         except anthropic.RateLimitError as exc:
-            raise provider_error(
-                "LLM_RATE_LIMITED", "The AI provider is busy. Try again in a minute.", retryable=True
+            raise ProviderError(
+                "LLM_RATE_LIMITED",
+                "The AI provider is busy. Try again in a minute.",
+                retryable=True,
+                wait=_wait(exc),
             ) from exc
         except anthropic.APITimeoutError as exc:
-            raise provider_error(
-                "LLM_TIMEOUT", "The AI provider took too long to answer. Try again.", retryable=True
+            raise ProviderError(
+                "LLM_TIMEOUT",
+                "The AI provider took too long to answer. Try again.",
+                retryable=True,
+                maybe_billed=not isinstance(exc.__cause__, _NEVER_SENT),
             ) from exc
         except anthropic.APIConnectionError as exc:
-            raise provider_error(
-                "LLM_UNREACHABLE", "We couldn't reach the AI provider. Try again.", retryable=True
+            raise ProviderError(
+                "LLM_UNREACHABLE",
+                "We couldn't reach the AI provider. Try again.",
+                retryable=True,
+                maybe_billed=not isinstance(exc.__cause__, _NEVER_SENT),
             ) from exc
         except anthropic.APIStatusError as exc:
-            retryable = exc.status_code >= 500
-            raise provider_error(
+            retryable = exc.status_code >= 500 or exc.status_code in (408, 409)
+            raise ProviderError(
                 "LLM_PROVIDER_ERROR",
                 "The AI provider had a problem. Try again."
                 if retryable
                 else "The AI provider rejected this request. Tell an admin.",
                 retryable=retryable,
+                # A timeout on their side. Other errors are clear answers that nothing was written.
+                maybe_billed=exc.status_code in (408, 504),
+                wait=_wait(exc),
             ) from exc
         text = next((b.text for b in reversed(response.content) if b.type == "text"), "")
         stop = response.stop_reason
@@ -160,7 +198,7 @@ def get_provider(name: str) -> Provider:
             settings.llm_timeout_seconds,
             settings.llm_max_output_tokens,
         )
-    raise provider_error(
+    raise ProviderError(
         "LLM_NOT_CONFIGURED",
         "AI generation isn't set up yet. An admin needs to add an API key.",
         retryable=False,

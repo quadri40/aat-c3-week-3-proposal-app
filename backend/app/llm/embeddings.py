@@ -160,6 +160,8 @@ def embed(
     """One call to the provider, counted towards the spending limits. Commits what is pending."""
     check_budget(db)
     db.commit()  # Don't hold a transaction open during a slow network call.
+    # Failed calls aren't counted, unlike the gateway's. They could cost a fraction of a cent at most, while
+    # estimates for every retry in a long outage would add up and block drafts for no reason.
     vectors, tokens = embedder.embed(masked, kind)
     db.add(
         AiUsage(

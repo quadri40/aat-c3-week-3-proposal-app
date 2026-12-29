@@ -372,4 +372,5 @@ class AiUsage(Base):
     input_tokens: Mapped[int] = mapped_column(Integer)
     output_tokens: Mapped[int] = mapped_column(Integer)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 6))
+    # "ok", "rejected", or "unknown" for a call we got no answer to, where the numbers are a high estimate.
     outcome: Mapped[str]

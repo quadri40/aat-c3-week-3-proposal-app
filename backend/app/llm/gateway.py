@@ -1,7 +1,9 @@
 """The single route to any model. It masks, validates, retries once and restores."""
 
+import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -15,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.errors import AppError
 from app.llm.catalog import CATALOG
-from app.llm.providers import Completion, Provider, get_provider
+from app.llm.providers import Completion, Provider, ProviderError, get_provider
 from app.masking import Masker
 from app.models import AiUsage, ModelSetting
 
@@ -23,6 +25,10 @@ log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 MAX_ATTEMPTS = 2
+# Tries per attempt when the provider itself fails.
+MAX_CALLS = 2
+_WAIT_SECONDS = 1.0
+_LONGEST_WAIT = 10.0
 
 
 @dataclass(frozen=True)
@@ -83,7 +89,7 @@ def _record_usage(
     provider: Provider,
     model: str,
     completion: Completion,
-    ok: bool,
+    outcome: str,
 ) -> None:
     info = CATALOG.get(model)
     simulated = provider.name == "simulated"
@@ -98,11 +104,52 @@ def _record_usage(
             cost_usd=info.cost(completion.input_tokens, completion.output_tokens)
             if info and not simulated
             else Decimal(0),
-            outcome="ok" if ok else "rejected",
+            outcome=outcome,
         )
     )
     # Committed at once: money is spent even if the rest of the job fails.
     db.commit()
+
+
+def _estimate(request: Request, model: str, user: str) -> Completion:
+    """The most a call with no answer could have cost. English is at least twice as cheap per byte."""
+    sent = request.system + user + json.dumps(request.schema.model_json_schema())
+    return Completion("", "unknown", model, len(sent.encode()) // 2, get_settings().llm_max_output_tokens)
+
+
+def _complete(
+    db: Session,
+    proposal_id: uuid.UUID,
+    request: Request,
+    provider: Provider,
+    model: str,
+    effort: str,
+    user: str,
+) -> Completion:
+    """One answer, with a second try if the provider fails. Calls that may have been charged are counted."""
+    for tries_left in reversed(range(MAX_CALLS)):
+        try:
+            return provider.complete(
+                model=model,
+                effort=effort,
+                system=request.system,
+                user=user,
+                schema=request.schema.model_json_schema(),
+            )
+        except ProviderError as error:
+            log.warning("model call failed", extra={"code": error.code, "maybe_billed": error.maybe_billed})
+            if error.maybe_billed:
+                estimate = _estimate(request, model, user)
+                _record_usage(db, proposal_id, request, provider, model, estimate, "unknown")
+            if not error.retryable or not tries_left:
+                raise
+            try:
+                check_budget(db)
+            except AppError:
+                raise error from None  # What went wrong is more useful than why we didn't retry.
+            db.commit()
+            time.sleep(min(error.wait or _WAIT_SECONDS, _LONGEST_WAIT))
+    raise AssertionError("unreachable")
 
 
 def run(
@@ -137,18 +184,12 @@ def run(
         user = prompt
         if problems:
             user += "\n\nYour previous answer was rejected. Fix these problems:\n- " + "\n- ".join(problems)
-        completion = provider.complete(
-            model=model,
-            effort=effort,
-            system=request.system,
-            user=user,
-            schema=request.schema.model_json_schema(),
-        )
+        completion = _complete(db, proposal_id, request, provider, model, effort, user)
         output, problems = _parse(request.schema, completion)
         if output is not None:
             text = "\n".join(_strings(output.model_dump()))
             problems = masker.problems(text) + request.check(output, source)
-        _record_usage(db, proposal_id, request, provider, model, completion, ok=not problems)
+        _record_usage(db, proposal_id, request, provider, model, completion, "rejected" if problems else "ok")
         if output is not None and not problems:
             return Result(
                 output=request.schema.model_validate(masker.restore(output.model_dump())),
