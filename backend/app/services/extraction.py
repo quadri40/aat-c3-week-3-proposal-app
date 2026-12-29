@@ -87,6 +87,7 @@ def extract(db: Session, job: Job) -> None:
             "model": result.model,
             "prompt_version": extracting.PROMPT_VERSION,
             "attempts": result.attempts,
+            "fallback_reason": result.fallback_reason,
         },
     )
     jobs.finish(owned)

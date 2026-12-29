@@ -1,4 +1,4 @@
-import type { Intake, Origin, Status } from "./api";
+import type { Intake, Origin, Role, Status } from "./api";
 
 type Tone = "neutral" | "busy" | "warn" | "danger" | "good";
 
@@ -17,6 +17,14 @@ export const STATUS: Record<Status, { label: string; tone: Tone }> = {
   SENT: { label: "Sent", tone: "good" },
 };
 
+export const ROLE: Record<Role, string> = {
+  SALESPERSON: "Salesperson",
+  APPROVER: "Approver",
+  ADMIN: "Admin",
+};
+
+export const PROVIDER: Record<string, string> = { anthropic: "Anthropic (Claude)", openai: "OpenAI" };
+
 export const ORIGIN: Record<Origin, string> = {
   ai: "Written by AI",
   ai_proposed: "Suggested by AI, check closely",
@@ -28,6 +36,7 @@ export const ORIGIN: Record<Origin, string> = {
 
 const EVENTS: Record<string, string> = {
   "proposal.created": "Proposal created",
+  "proposal.received": "Created from a call transcript",
   "proposal.details_changed": "Details changed",
   "file.added": "File added",
   "file.removed": "File removed",

@@ -7,15 +7,18 @@ from urllib.parse import quote
 from fastapi import APIRouter, Header, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+from app.config import get_settings
 from app.errors import AppError
 from app.routes.deps import Db, client_ip
 from app.schemas import PublicProposal, PublicSection
-from app.services import tracking
+from app.services import notetaker, tracking, webhooks
 from app.services.documents import Document
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
 MAX_WEBHOOK_BYTES = 256_000
+# 100,000 characters, with room for letters that take several bytes.
+MAX_NOTES_BYTES = 600_000
 Agent = Annotated[str, Header(alias="user-agent")]
 
 
@@ -51,6 +54,15 @@ def pdf(token: str, request: Request, db: Db, user_agent: Agent = "") -> Respons
     return pdf_response(document)
 
 
+async def _body(request: Request, limit: int) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise AppError("WEBHOOK_TOO_LARGE", "Too large.", status=413, stage="webhook")
+    return bytes(body)
+
+
 @router.post("/webhooks/resend", status_code=204)
 async def resend_webhook(
     request: Request,
@@ -59,10 +71,21 @@ async def resend_webhook(
     svix_timestamp: Annotated[str, Header()] = "",
     svix_signature: Annotated[str, Header()] = "",
 ) -> None:
-    body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_WEBHOOK_BYTES:
-            raise AppError("WEBHOOK_TOO_LARGE", "Too large.", status=413, stage="webhook")
-    tracking.verify(body, svix_id, svix_timestamp, svix_signature)
+    body = await _body(request, MAX_WEBHOOK_BYTES)
+    webhooks.verify(get_settings().resend_webhook_secret, body, svix_id, svix_timestamp, svix_signature)
     await run_in_threadpool(tracking.handle, db, body, svix_id)
+
+
+@router.post("/webhooks/call-notes", status_code=202)
+async def call_notes_webhook(
+    request: Request,
+    db: Db,
+    webhook_id: Annotated[str, Header()] = "",
+    webhook_timestamp: Annotated[str, Header()] = "",
+    webhook_signature: Annotated[str, Header()] = "",
+) -> dict[str, bool]:
+    """Any notetaker that can sign a request, or a small adapter in front of one."""
+    body = await _body(request, MAX_NOTES_BYTES)
+    secret = get_settings().notes_webhook_secret
+    webhooks.verify(secret, body, webhook_id, webhook_timestamp, webhook_signature)
+    return {"created": await run_in_threadpool(notetaker.receive, db, body, webhook_id)}

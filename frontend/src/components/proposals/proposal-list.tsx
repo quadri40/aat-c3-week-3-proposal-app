@@ -12,7 +12,7 @@ import { formatTime } from "@/lib/labels";
 const EMPTY: Record<Role, string> = {
   SALESPERSON: "No proposals yet. Start one with the details from your discovery call.",
   APPROVER: "Nothing is waiting for approval.",
-  ADMIN: "Admins manage the app and don't see proposals.",
+  ADMIN: "Admins don't see proposals. Use the links above to manage the app.",
 };
 
 export function ProposalList() {

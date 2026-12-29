@@ -11,6 +11,11 @@ export function Credits({ content }: { content: NonNullable<Proposal["content"]>
           ? "Simulated text, not written by an AI model."
           : `AI parts written with ${content.model}.`}
       </p>
+      {content.used_fallback && (
+        <p className="text-warn">
+          Our backup AI model wrote some of this, because the usual one wasn&apos;t available. Read it closely.
+        </p>
+      )}
       {own.length > 0 && <p>The AI was given parts of: {own.join(", ")}.</p>}
       {library.length > 0 && <p>From the company library: {library.join(", ")}.</p>}
       {content.search_limited && (

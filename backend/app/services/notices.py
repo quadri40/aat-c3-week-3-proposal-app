@@ -15,6 +15,7 @@ from app.services import jobs
 log = logging.getLogger(__name__)
 
 SUBJECTS = {
+    "received": "Notes from your call are ready",
     "submitted": "A proposal is waiting for approval",
     "approved": "Your proposal was approved and is ready to send",
     "rejected": "Your proposal needs changes",
@@ -35,7 +36,8 @@ def notify(db: Session, job: Job) -> None:
             select(User).where(User.role == Role.APPROVER, User.is_active, User.id != proposal.owner_id)
         ).all()
     else:
-        people = [db.get_one(User, proposal.owner_id)]
+        owner = db.get_one(User, proposal.owner_id)
+        people = [owner] if owner.is_active else []
     link = f"{get_settings().public_url.rstrip('/')}/proposals/{job.proposal_id}"
     db.commit()
 

@@ -1,0 +1,104 @@
+[
+  {
+    "fault": "hang",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 2.61
+  },
+  {
+    "fault": "drop",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 1.21
+  },
+  {
+    "fault": "500",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 1.01
+  },
+  {
+    "fault": "529",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 0.45
+  },
+  {
+    "fault": "429",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 0.67
+  },
+  {
+    "fault": "401",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 0.66
+  },
+  {
+    "fault": "html",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 0.6
+  },
+  {
+    "fault": "cut_off",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 2.67
+  },
+  {
+    "fault": "refused",
+    "runs": 35,
+    "completed": 35,
+    "by the backup, and marked": 35,
+    "main one was paused, so not asked": 14,
+    "details kept": 35,
+    "client details leaked": 0,
+    "slowest_seconds": 1.51
+  },
+  {
+    "fault": "both providers down",
+    "runs": 35,
+    "failed clearly": 35,
+    "details kept": 35,
+    "worked on a later try": 35
+  },
+  {
+    "after": "everything works again",
+    "used_backup": false,
+    "lost_calls": 147
+  }
+]

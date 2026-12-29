@@ -334,3 +334,60 @@ def test_staff_notices_name_no_client(draft, resend, monkeypatch):  # noqa: F811
     [notice] = [json.loads(r.content) for r in resend.requests]
     assert notice["to"] == ["approver@test.example"]
     assert "Acme" not in json.dumps(notice) and "Dana" not in json.dumps(notice)
+
+
+@pytest.fixture
+def broken_log(db):
+    """A database that refuses new audit entries, and a way to repair it."""
+    db.execute(
+        text(
+            "CREATE FUNCTION log_is_full() RETURNS trigger LANGUAGE plpgsql AS "
+            "$$ BEGIN RAISE EXCEPTION 'log is full'; END $$"
+        )
+    )
+
+    def repair():
+        db.rollback()
+        db.execute(text("DROP TRIGGER IF EXISTS log_is_full ON audit_log"))
+        db.commit()
+
+    def break_it():
+        db.execute(
+            text(
+                "CREATE TRIGGER log_is_full BEFORE INSERT ON audit_log "
+                "FOR EACH ROW EXECUTE FUNCTION log_is_full()"
+            )
+        )
+        db.commit()
+        return repair
+
+    yield break_it
+    repair()
+    db.execute(text("DROP FUNCTION log_is_full()"))
+    db.commit()
+
+
+def test_nothing_is_approved_without_a_log_entry(draft, resend, sign_in, broken_log):  # noqa: F811
+    sales, p = submitted(draft)
+    approver = sign_in("approver")
+    repair = broken_log()
+    r = decide(approver, p, "approve")
+    assert (r.status_code, r.json()["error"]["code"]) == (500, "INTERNAL_ERROR")
+    assert r.json()["error"]["correlation_id"].startswith("req_")
+    assert sales.get(url(p)).json()["status"] == "PENDING_APPROVAL"
+    repair()
+    assert decide(approver, p, "approve").json()["status"] == "APPROVED"
+
+
+def test_log_failure_after_the_email_went_out_never_sends_a_second_one(approved, resend, db, broken_log):
+    sales, p = approved
+    act(sales, p, "send")
+    repair = broken_log()
+    work()
+    assert len(resend.client_emails) == 1
+    assert sales.get(url(p)).json()["status"] == "DELIVERING"  # Not "failed", which invites a resend.
+    repair()
+    work(db)
+    assert sales.get(url(p)).json()["status"] == "SENT"
+    # The provider treats a repeat with the same key as the same email.
+    assert len({r.headers["idempotency-key"] for r in resend.client_emails}) == 1

@@ -17,7 +17,7 @@ from app.llm import gateway, providers
 from app.masking import Masker
 from app.schemas import Intake, ReadyIntake
 from evals.briefs import BASE
-from evals.run import Recorder
+from evals.run import ROUTE, Recorder
 
 WHO = {
     "client_name": "Priya Nair",
@@ -113,7 +113,7 @@ def _run(name: str, request, masker: Masker, judge) -> dict:
     started = time.perf_counter()
     with SessionLocal() as db:
         try:
-            result = gateway.run(db, request, masker, uuid.uuid4(), provider=recorder)
+            result = gateway.run_on(db, request, masker, uuid.uuid4(), ROUTE, provider=recorder)
             row["attempts"] = result.attempts
             row["output"], checks = judge(result.output)
             row["failed_checks"] = [check for check, ok in checks.items() if not ok]

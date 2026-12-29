@@ -13,7 +13,10 @@ Start with `PRD.md`, then use the files in `assets/` as reference material for t
 
 ## The application
 
+- `docs/overview.md`: the system on one page
+- `docs/evidence.md`: test results for the seven PRD scenarios
 - `docs/decisions.md`: what is being built, and why
+- `docs/go-live.md`: what to do before real client data is used
 - `backend/`: FastAPI service and background worker
 - `frontend/`: Next.js app. The browser only talks to this; it passes requests on to the backend
 
@@ -47,7 +50,12 @@ Drafts are simulated by default and labelled as such. To use Claude, set `SIMULA
 
 Search over supporting files is simulated too, by matching shared words. For real search, set
 `EMBEDDINGS_MODE=voyage` and `VOYAGE_API_KEY`. Files added earlier are then made searchable again by themselves.
-Admins add shared material under Company library: sign in as `admin@demo.example`.
+Admins add shared material under Company library: sign in as `admin@demo.example`. They also manage people, AI models
+and spending there.
+
+To add the backup AI, set `OPENAI_API_KEY`. To try the call notetaker, set `NOTES_WEBHOOK_SECRET` as described in
+`backend/.env.example`, restart, then run `docker compose exec api python -m app.send_notes`. It sends a sample transcript
+and a new draft appears for the salesperson.
 
 Emails are simulated too. To see one, with the client's link, run `docker compose logs worker`. To try each failure,
 give the client an address starting with `fail-`, `down-` or `maybe-`.
@@ -64,6 +72,26 @@ This runs outside Docker, so it needs [uv](https://docs.astral.sh/uv/) and
 `brew install pango`.
 
 The tests wipe their database, and refuse to run on one whose name doesn't end in `_test`.
+
+The evaluations are run by hand, in `backend/`. The first is free. The other two spend AI money, within the app's limits.
+
+```bash
+uv run python -m evals.failover
+```
+
+```bash
+uv run python -m evals.run --runs 3 --out evals/results/new.json
+```
+
+```bash
+uv run python -m evals.judge evals/results/new.json --out evals/results/new-judged.json
+```
+
+To compare your own scores with the judge's, fill in `evals/results/owner-scores/scores.csv`, then:
+
+```bash
+uv run python -m evals.judge --compare evals/results/owner-scores/scores.csv --judged evals/results/2026-12-29-judged.json
+```
 
 ### Deploy to Fly.io
 
@@ -86,6 +114,9 @@ data, opt out of training in Voyage's dashboard: until then they may keep and tr
 To send real email, verify a domain with Resend and set `EMAIL_FROM`, `EMAIL_ALLOWLIST`, `EMAIL_MODE=resend`,
 `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`. Point the Resend webhook at
 `https://<web app>/api/public/webhooks/resend`. Until then nothing can be sent.
+
+For the backup AI, set `OPENAI_API_KEY`. For the call notetaker, set `NOTES_WEBHOOK_SECRET` and point it at
+`https://<web app>/api/public/webhooks/call-notes`.
 
 The worker and database run all the time and cost money. Fly has no spending cap, so set an alert and remove
 the apps when the demo is over.

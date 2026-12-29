@@ -192,6 +192,47 @@ export interface HistoryEntry {
   correlation_id: string;
 }
 
+export interface ModelChoice {
+  model: string;
+  effort: string;
+  fallback_model: string | null;
+  fallback_effort: string | null;
+}
+
+export type AiTask = "extraction" | "generation" | "regeneration";
+
+export interface AiSettings {
+  tasks: (ModelChoice & { task: AiTask; updated_at: string })[];
+  models: { id: string; provider: string; input_price: number; output_price: number; efforts: string[] }[];
+  providers: {
+    name: string;
+    has_key: boolean;
+    failures: number;
+    last_error: string | null;
+    paused_until: string | null;
+  }[];
+  spend: {
+    today_usd: number;
+    daily_cap_usd: number;
+    total_usd: number;
+    total_cap_usd: number;
+    /** Part of the total: calls that never answered, counted at a high estimate. */
+    estimated_usd: number;
+  };
+  simulated: boolean;
+}
+
+export interface Person extends User {
+  is_active: boolean;
+  created_at: string;
+}
+
+/** The password can't be seen again after this. */
+export interface NewPassword {
+  person: Person;
+  password: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -327,6 +368,14 @@ export const api = {
     request<LockedDocument>("GET", `/proposals/${id}/submissions/${submissionId}`),
   submissionPdf: (id: string, submissionId: string) => `/proposals/${id}/submissions/${submissionId}/pdf`,
   clientProposal: (token: string) => request<PublicProposal>("GET", `/public/proposals/${token}`),
+  aiSettings: () => request<AiSettings>("GET", "/admin/ai"),
+  changeModel: (task: AiTask, choice: ModelChoice) => request<AiSettings>("PUT", `/admin/ai/${task}`, choice),
+  people: () => request<Person[]>("GET", "/admin/people"),
+  addPerson: (details: Pick<Person, "email" | "name" | "role">) =>
+    request<NewPassword>("POST", "/admin/people", details),
+  updatePerson: ({ id, name, role, is_active }: Person) =>
+    request<Person>("PUT", `/admin/people/${id}`, { name, role, is_active }),
+  resetPassword: (id: string) => request<NewPassword>("POST", `/admin/people/${id}/password`),
   clientPdf: (token: string) => `/public/proposals/${token}/pdf`,
 };
 
@@ -338,5 +387,7 @@ export const keys = {
   accesses: (id: string) => ["accesses", id] as const,
   files: (path: string) => ["files", path] as const,
   callNotes: (id: string) => ["call-notes", id] as const,
+  aiSettings: ["ai-settings"] as const,
+  people: ["people"] as const,
   submission: (id: string) => ["submission", id] as const,
 };

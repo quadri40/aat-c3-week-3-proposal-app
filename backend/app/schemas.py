@@ -72,8 +72,11 @@ def fingerprint(value: Any) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254)]
+
+
 class LoginIn(BaseModel):
-    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254)]
+    email: Email
     password: Annotated[str, StringConstraints(max_length=256)]
 
 
@@ -121,6 +124,17 @@ class DecisionIn(VersionIn):
 
 
 CallNotes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=100_000), Clean]
+
+
+class CallNotesEvent(BaseModel):
+    """What a notetaker sends us. Fields we don't know are ignored, so senders can add their own."""
+
+    salesperson_email: Email
+    transcript: CallNotes
+    client_name: Line = ""
+    client_email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)] = ""
+    company_name: Line = ""
+    date_of_call: date | None = None
 
 
 class ExtractIn(VersionIn):
@@ -302,3 +316,75 @@ class AuditOut(BaseModel):
     from_status: str | None
     to_status: str | None
     correlation_id: str
+
+
+class ModelChoice(BaseModel):
+    model: str
+    effort: str
+    # Both or neither.
+    fallback_model: str | None = None
+    fallback_effort: str | None = None
+
+
+class TaskSettingOut(ModelChoice):
+    model_config = ConfigDict(from_attributes=True)
+    task: str
+    updated_at: datetime
+
+
+class ModelOut(BaseModel):
+    id: str
+    provider: str
+    input_price: float
+    output_price: float
+    efforts: list[str]
+
+
+class ProviderOut(BaseModel):
+    name: str
+    has_key: bool
+    # In a row, up to now.
+    failures: int
+    last_error: str | None
+    paused_until: datetime | None
+
+
+class SpendOut(BaseModel):
+    today_usd: float
+    daily_cap_usd: float
+    total_usd: float
+    total_cap_usd: float
+    # Part of the total: calls we got no answer to, counted at a high estimate.
+    estimated_usd: float
+
+
+class AiSettingsOut(BaseModel):
+    tasks: list[TaskSettingOut]
+    models: list[ModelOut]
+    providers: list[ProviderOut]
+    spend: SpendOut
+    simulated: bool
+
+
+class PersonOut(UserOut):
+    is_active: bool
+    created_at: datetime
+
+
+class PersonIn(BaseModel):
+    email: EmailStr
+    name: RequiredLine
+    role: Literal["SALESPERSON", "APPROVER", "ADMIN"]
+
+
+class PersonUpdate(BaseModel):
+    name: RequiredLine
+    role: Literal["SALESPERSON", "APPROVER", "ADMIN"]
+    is_active: bool
+
+
+class NewPassword(BaseModel):
+    """The only time this password can be seen."""
+
+    person: PersonOut
+    password: str

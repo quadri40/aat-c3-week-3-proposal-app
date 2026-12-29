@@ -218,6 +218,7 @@ def generate(db: Session, job: Job) -> None:
             provider=result.provider,
             model=result.model,
             prompt_version=prompt_version,
+            used_fallback=result.used_fallback,
             sources=found.sources(),
         )
     )
@@ -236,6 +237,7 @@ def generate(db: Session, job: Job) -> None:
             "files_used": len(found.items),
             "search_limited": found.limited,
             "attempts": result.attempts,
+            "fallback_reason": result.fallback_reason,
             "gaps": len(missing),
         },
     )

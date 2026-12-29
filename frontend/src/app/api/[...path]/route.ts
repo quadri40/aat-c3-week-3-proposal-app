@@ -10,10 +10,13 @@ const FORWARDED = [
   "x-requested-with",
   "x-file-name",
   "user-agent",
-  // Signature on the email provider's webhooks. The API checks it.
+  // Signatures on webhooks from the email provider and the call notetaker. The API checks them.
   "svix-id",
   "svix-timestamp",
   "svix-signature",
+  "webhook-id",
+  "webhook-timestamp",
+  "webhook-signature",
 ];
 const RETURNED = ["content-type", "content-disposition", "cache-control", "x-correlation-id"];
 // Longer than the API's own limit for making a PDF.

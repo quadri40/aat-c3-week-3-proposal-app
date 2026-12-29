@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.errors import AppError
-from app.models import User
+from app.models import Role, User
 from app.services import auth
 
 COOKIE = "session"
@@ -22,6 +22,15 @@ def current_user(db: Db, session: Annotated[str | None, Cookie()] = None) -> Use
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def current_admin(user: CurrentUser) -> User:
+    if user.role != Role.ADMIN:
+        raise AppError("FORBIDDEN", "Only admins can do this.", status=403, stage="auth")
+    return user
+
+
+Admin = Annotated[User, Depends(current_admin)]
 
 
 def client_ip(request: Request) -> str:

@@ -8,6 +8,8 @@ os.environ.update(
     COOKIE_SECURE="false",
     SIMULATE_LLM="false",
     ANTHROPIC_API_KEY="",
+    OPENAI_API_KEY="",
+    NOTES_WEBHOOK_SECRET="",
     EMBEDDINGS_MODE="simulated",
 )
 
@@ -68,7 +70,10 @@ def clean(database):
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE audit_log DISABLE TRIGGER audit_log_append_only"))
         connection.execute(
-            text("TRUNCATE users, proposals, login_failures, audit_log, ai_usage RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE users, proposals, login_failures, audit_log, ai_usage, provider_health, "
+                "webhook_events RESTART IDENTITY CASCADE"
+            )
         )
         connection.execute(text("ALTER TABLE audit_log ENABLE TRIGGER audit_log_append_only"))
 
@@ -111,6 +116,7 @@ class FakeProvider:
     """Stands in for the network. Each step is a draft, raw text, a Completion or an error."""
 
     name = "anthropic"
+    model = "claude-opus-5-6"
 
     def __init__(self, *steps):
         self.steps = list(steps)
@@ -126,7 +132,7 @@ class FakeProvider:
         if isinstance(step, Completion):
             return step
         body = step if isinstance(step, str) else json.dumps(step)
-        return Completion(body, None, "claude-opus-5-6", 1000, 500)
+        return Completion(body, None, self.model, 1000, 500)
 
 
 @pytest.fixture

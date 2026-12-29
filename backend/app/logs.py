@@ -32,5 +32,5 @@ def configure_logging() -> None:
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     # Provider SDK request logs could contain proposal text.
-    for noisy in ("anthropic", "httpx", "httpx2", "httpcore"):
+    for noisy in ("anthropic", "openai", "httpx", "httpx2", "httpcore"):
         logging.getLogger(noisy).setLevel(logging.WARNING)

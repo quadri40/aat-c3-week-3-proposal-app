@@ -5,7 +5,8 @@ import Link from "next/link";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/notice";
-import { api, ApiError, keys, type Role, type User } from "@/lib/api";
+import { api, ApiError, keys, type User } from "@/lib/api";
+import { ROLE } from "@/lib/labels";
 
 const UserContext = createContext<User | null>(null);
 
@@ -15,11 +16,11 @@ export function useUser(): User {
   return user;
 }
 
-const ROLE: Record<Role, string> = {
-  SALESPERSON: "Salesperson",
-  APPROVER: "Approver",
-  ADMIN: "Admin",
-};
+const ADMIN_PAGES = [
+  { href: "/library", label: "Company library" },
+  { href: "/ai-settings", label: "AI settings" },
+  { href: "/people", label: "People" },
+];
 
 export function SignedIn({ children }: { children: ReactNode }) {
   // Checked once per load. Re-checking later could redirect away from unsaved typing.
@@ -66,9 +67,13 @@ export function SignedIn({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {me.data.role === "ADMIN" && (
-              <Link href="/library" className="text-brand underline-offset-4 hover:underline">
-                Company library
-              </Link>
+              <nav aria-label="Admin" className="flex flex-wrap gap-x-4 gap-y-1">
+                {ADMIN_PAGES.map(({ href, label }) => (
+                  <Link key={href} href={href} className="text-brand underline-offset-4 hover:underline">
+                    {label}
+                  </Link>
+                ))}
+              </nav>
             )}
             <span className="text-muted">
               {me.data.name}, {ROLE[me.data.role]}

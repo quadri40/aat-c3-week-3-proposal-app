@@ -357,7 +357,22 @@ class ModelSetting(Base):
     provider: Mapped[str]
     model: Mapped[str]
     effort: Mapped[str]
+    # Another provider's model, for when this one can't answer. Both are empty when there is none.
+    fallback_model: Mapped[str | None]
+    fallback_effort: Mapped[str | None]
     updated_at: Mapped[datetime] = _now()
+
+
+class ProviderHealth(Base):
+    """Failures in a row, so we can stop asking a provider that is down. No row means it is fine."""
+
+    __tablename__ = "provider_health"
+    provider: Mapped[str] = mapped_column(primary_key=True)
+    failures: Mapped[int] = mapped_column(Integer)
+    # Until then we go straight to the other provider.
+    paused_until: Mapped[datetime | None]
+    last_error: Mapped[str]
+    at: Mapped[datetime] = _now()
 
 
 class AiUsage(Base):

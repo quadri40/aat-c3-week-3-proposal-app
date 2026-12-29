@@ -1,33 +1,25 @@
 """What happens after sending: the client's page, its access log, and the provider's webhooks."""
 
-import base64
-import binascii
-import hashlib
-import hmac
 import ipaddress
 import json
 import logging
 import re
-import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import lifecycle, links
 from app.config import get_settings
 from app.errors import AppError
-from app.models import Delivery, DeliveryState, LinkAccess, Submission, User, WebhookEvent
+from app.models import Delivery, DeliveryState, LinkAccess, Submission, User
 from app.services import delivery as deliveries
-from app.services import documents, jobs
+from app.services import documents, jobs, webhooks
 from app.services.access import get_visible, lock_for_worker
 
 log = logging.getLogger(__name__)
-
-WEBHOOK_TOLERANCE_SECONDS = 300
 
 
 def _browser(agent: str) -> str:
@@ -108,23 +100,6 @@ def accesses(db: Session, user: User, proposal_id: uuid.UUID) -> list[LinkAccess
     )
 
 
-def verify(body: bytes, event_id: str, timestamp: str, signatures: str) -> None:
-    secret = get_settings().resend_webhook_secret
-    refused = AppError("WEBHOOK_REFUSED", "The signature isn't valid.", status=401, stage="webhook")
-    if secret is None or not event_id or not timestamp.isdecimal():
-        raise refused
-    if abs(time.time() - int(timestamp)) > WEBHOOK_TOLERANCE_SECONDS:
-        raise refused
-    try:
-        key = base64.b64decode(secret.get_secret_value().removeprefix("whsec_"))
-    except binascii.Error:
-        raise refused from None
-    signed = f"{event_id}.{timestamp}.".encode() + body
-    expected = b"v1," + base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest())
-    if not any(hmac.compare_digest(given.encode(), expected) for given in signatures.split(" ")):
-        raise refused
-
-
 EVENTS = {
     "email.sent": "accepted",
     "email.delivered": "delivered",
@@ -162,9 +137,7 @@ def handle(db: Session, body: bytes, event_id: str) -> None:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise AppError("WEBHOOK_INVALID", "Unreadable event.", status=400, stage="webhook") from None
-    new = db.scalar(
-        insert(WebhookEvent).values(id=event_id).on_conflict_do_nothing().returning(WebhookEvent.id)
-    )
+    new = webhooks.first_time(db, event_id)
     delivery_id = _delivery_for(db, data) if new and name else None
     if delivery_id is None:
         db.commit()

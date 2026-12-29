@@ -129,10 +129,13 @@ def rewrite(db: Session, job: Job) -> None:
         provider=result.provider,
         model=result.model,
         prompt_version=prompt_version,
+        fallback_reason=result.fallback_reason,
         files_used=len(found.items),
         search_limited=found.limited,
     )
     new.provider, new.model = result.provider, result.model
+    # Stays true once the backup has written any part.
+    new.used_fallback = latest.used_fallback or result.used_fallback
     new.sources = found.sources(latest.sources)
     lifecycle.transition(
         db, proposal, Status.IN_REVIEW, "rewrite.succeeded", actor_id=job.actor_id, details={"section": key}

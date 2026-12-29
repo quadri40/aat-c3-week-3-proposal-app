@@ -22,6 +22,9 @@ from app.models import AiUsage
 from app.schemas import ReadyIntake
 from evals.briefs import BASE, BRIEFS, HAS_GAPS
 
+# One particular model, so a result never mixes two.
+ROUTE = gateway.Route("anthropic", "claude-opus-5-6", "medium")
+
 
 class Recorder:
     """Passes calls through, keeping what was sent so leaks can be checked."""
@@ -56,7 +59,7 @@ def run_brief(name: str) -> dict:
     with SessionLocal() as db:
         started = time.perf_counter()
         try:
-            result = gateway.run(db, request, masker, run_id, provider=recorder)
+            result = gateway.run_on(db, request, masker, run_id, ROUTE, provider=recorder)
             sections, missing = content.assemble(intake, result.output)
             row |= {"sections": sections, "missing": missing, "model": result.model}
         except AppError as error:

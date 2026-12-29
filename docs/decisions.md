@@ -37,7 +37,8 @@ Fly offers spending alerts but no documented hard cap, so hosting spend must be 
 | Approver | Take any proposal from a shared queue, then approve or reject with a comment |
 | Admin | Manage users, model settings and the company library |
 
-- Accounts are seeded. There is no public signup. Reviewers get demo credentials.
+- Accounts are seeded, or added by an Admin. There is no public signup. Reviewers get demo credentials.
+- An Admin sees a new password once and passes it on. Turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account, and a role can't change once the person has proposals.
 - Nobody can approve their own proposal. The server enforces this.
 - Approvers are alerted by email. Approval does not send; the owning salesperson presses Send.
 
@@ -64,6 +65,9 @@ Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 - Deliverables may only expand on the recommended services. The approach may be AI-drafted, and is labelled as AI-proposed for reviewers.
 - No model is hardcoded. An Admin sets model, effort and fallback separately for extraction, generation and regeneration, from a tested list. API keys stay in server secrets.
 - Starting default: Claude Opus 5.6, which requires 30-day data retention. Fallback: OpenAI.
+- **Switching to the backup:** any provider error left after retries, including a rejected key, moves the request to the backup, which must be from another provider. An answer that fails our own checks doesn't.
+- After three failures in a row, the main provider is skipped for two minutes and then tried again. It is never skipped when there is no backup.
+- Without an OpenAI key there is no backup, and the Admin page says so.
 - Each draft records its provider, model and prompt version. Reviewers see when the fallback wrote it.
 
 ### Supporting material
@@ -81,6 +85,7 @@ Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 - A file uploaded during an outage is usable straight away through the backup. Its vectors are filled in later by retries, then hourly.
 - Limited search is never silent: it shows on the draft for the salesperson and reviewer, and is in the audit log. It stays on later versions of that draft.
 - Notetaker webhook: one generic signed endpoint that creates a draft with the transcript. Tested with simulated calls.
+- It uses the Standard Webhooks signature. The event names the salesperson by email, creates one draft however often it is sent, and alerts them. Nothing goes to the AI until they fill in the names and ask for it.
 
 ### Masking client details
 
