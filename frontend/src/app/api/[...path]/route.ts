@@ -3,9 +3,21 @@ import type { NextRequest } from "next/server";
 
 // The browser only ever talks to this app. The API stays on the private network, and
 // the session cookie stays first-party.
-const FORWARDED = ["accept", "content-type", "cookie", "x-requested-with"];
-const RETURNED = ["content-type", "cache-control", "x-correlation-id"];
-const TIMEOUT_MS = 30_000;
+const FORWARDED = [
+  "accept",
+  "content-type",
+  "cookie",
+  "x-requested-with",
+  "user-agent",
+  // Signature on the email provider's webhooks. The API checks it.
+  "svix-id",
+  "svix-timestamp",
+  "svix-signature",
+];
+const RETURNED = ["content-type", "content-disposition", "cache-control", "x-correlation-id"];
+// Longer than the API's own limit for making a PDF.
+const TIMEOUT_MS = 45_000;
+const MAX_BODY_BYTES = 1_000_000;
 
 async function forward(request: NextRequest): Promise<Response> {
   const origin = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
@@ -19,6 +31,9 @@ async function forward(request: NextRequest): Promise<Response> {
   // API may overwrite the original. An "x-client-ip" sent by a visitor is never forwarded.
   const clientIp = request.headers.get("fly-client-ip");
   if (clientIp) headers.set("x-client-ip", clientIp);
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return new Response(null, { status: 413 });
+  }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   try {
     const upstream = await fetch(target, {
@@ -43,7 +58,8 @@ async function forward(request: NextRequest): Promise<Response> {
         level: "ERROR",
         message: "api unreachable",
         correlation_id: correlationId,
-        path: request.nextUrl.pathname,
+        // A client's link is their password, so it stays out of the logs.
+        path: request.nextUrl.pathname.replace(/^(\/api\/public\/proposals\/).*/, "$1[token]"),
         reason: cause instanceof Error ? cause.name : "unknown",
       }),
     );

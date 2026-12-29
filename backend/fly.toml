@@ -10,6 +10,9 @@ primary_region = "iad"
   ENVIRONMENT = "production"
   COOKIE_SECURE = "true"
   CLIENT_IP_HEADER = "x-client-ip"
+  PUBLIC_URL = "https://koya-proposals-web.fly.dev"
+  # Change to "resend" once the domain and its secrets are set.
+  EMAIL_MODE = "disabled"
 
 [processes]
   api = "uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"

@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -47,6 +47,22 @@ class JobStatus(enum.StrEnum):
     RUNNING = "RUNNING"
     DONE = "DONE"
     FAILED = "FAILED"
+
+
+class SubmissionState(enum.StrEnum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    WITHDRAWN = "WITHDRAWN"
+    # Approved, then the proposal was edited.
+    CANCELLED = "CANCELLED"
+
+
+class DeliveryState(enum.StrEnum):
+    SENDING = "SENDING"
+    ACCEPTED = "ACCEPTED"
+    FAILED = "FAILED"
+    UNCERTAIN = "UNCERTAIN"
 
 
 class Base(DeclarativeBase):
@@ -99,7 +115,10 @@ class LoginFailure(Base):
 
 class Proposal(Base):
     __tablename__ = "proposals"
-    __table_args__ = (Index("ix_proposals_owner_updated", "owner_id", "updated_at"),)
+    __table_args__ = (
+        Index("ix_proposals_owner_updated", "owner_id", "updated_at"),
+        Index("ix_proposals_status_updated", "status", "updated_at"),
+    )
     id: Mapped[uuid.UUID] = _uuid()
     owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str] = mapped_column(server_default=Status.DRAFT)
@@ -107,12 +126,17 @@ class Proposal(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"), default=1)
     intake: Mapped[dict[str, Any]]
     failure: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # The first proposal in the family; set on revisions made after sending.
+    revision_of: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("proposals.id", ondelete="SET NULL"), index=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("1"), default=1)
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = _now()
 
 
 class ProposalContent(Base):
-    """An immutable snapshot of the generated proposal. A change adds a new row."""
+    """An immutable snapshot of the proposal text. Every change adds a new row."""
 
     __tablename__ = "proposal_contents"
     __table_args__ = (UniqueConstraint("proposal_id", "number"),)
@@ -122,7 +146,9 @@ class ProposalContent(Base):
     sections: Mapped[dict[str, Any]]
     missing_information: Mapped[list[str]]
     content_hash: Mapped[str]
-    intake_hash: Mapped[str]
+    # Fingerprint of the details the AI wrote from; a mismatch means the draft may be out of date.
+    source_hash: Mapped[str]
+    change: Mapped[str] = mapped_column(server_default="generated")
     provider: Mapped[str]
     model: Mapped[str]
     prompt_version: Mapped[str]
@@ -150,12 +176,13 @@ class Job(Base):
             "proposal_id",
             "kind",
             unique=True,
-            postgresql_where=text("status IN ('QUEUED', 'RUNNING')"),
+            postgresql_where=text("status IN ('QUEUED', 'RUNNING') AND kind <> 'notify'"),
         ),
     )
     id: Mapped[uuid.UUID] = _uuid()
     kind: Mapped[str]
     proposal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"))
+    payload: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"), default=dict)
     status: Mapped[str] = mapped_column(server_default=JobStatus.QUEUED)
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"), default=0)
     run_after: Mapped[datetime] = _now()
@@ -166,6 +193,83 @@ class Job(Base):
     correlation_id: Mapped[str]
     error_code: Mapped[str | None]
     created_at: Mapped[datetime] = _now()
+
+
+class Submission(Base):
+    """One request for approval. Locks what the approver sees and the client gets.
+
+    The text is a ProposalContent row, which never changes. No PDF is kept: one is made from this
+    record each time somebody downloads it.
+    """
+
+    __tablename__ = "submissions"
+    __table_args__ = (
+        Index("ix_submissions_proposal_created", "proposal_id", "created_at"),
+        Index(
+            "uq_submissions_pending", "proposal_id", unique=True, postgresql_where=text("state = 'PENDING'")
+        ),
+    )
+    id: Mapped[uuid.UUID] = _uuid()
+    proposal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"))
+    state: Mapped[str] = mapped_column(server_default=SubmissionState.PENDING)
+    content_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposal_contents.id", ondelete="CASCADE"))
+    document_date: Mapped[date]
+    # Covers the text, names and date, so approval can be tied to exactly these words.
+    document_hash: Mapped[str]
+    template_version: Mapped[str]
+    recipient_email: Mapped[str]
+    recipient_name: Mapped[str]
+    company_name: Mapped[str]
+    salesperson_name: Mapped[str]
+    submitted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None]
+    comment: Mapped[str | None]
+    created_at: Mapped[datetime] = _now()
+
+
+class Delivery(Base):
+    """One attempt to email a proposal. Retries of the same attempt share its idempotency key."""
+
+    __tablename__ = "deliveries"
+    __table_args__ = (UniqueConstraint("submission_id", "number"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    proposal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"), index=True)
+    submission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"))
+    number: Mapped[int] = mapped_column(Integer)
+    state: Mapped[str] = mapped_column(server_default=DeliveryState.SENDING)
+    provider: Mapped[str]
+    provider_email_id: Mapped[str | None] = mapped_column(index=True)
+    # True from just before a call until a definite "no", so a crash mid-call counts as "maybe".
+    maybe_sent: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), default=False)
+    first_attempt_at: Mapped[datetime | None]
+    accepted_at: Mapped[datetime | None]
+    error_code: Mapped[str | None]
+    last_event: Mapped[str | None]
+    last_event_at: Mapped[datetime | None]
+    link_expires_at: Mapped[datetime]
+    link_revoked_at: Mapped[datetime | None]
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _now()
+
+
+class LinkAccess(Base):
+    __tablename__ = "link_accesses"
+    __table_args__ = (Index("ix_link_accesses_delivery_at", "delivery_id", "at"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    delivery_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deliveries.id", ondelete="CASCADE"))
+    at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    kind: Mapped[str]
+    browser: Mapped[str]
+    ip: Mapped[str]
+
+
+class WebhookEvent(Base):
+    """IDs already handled, so a repeated webhook does nothing."""
+
+    __tablename__ = "webhook_events"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = _now()
 
 
 class AuditEntry(Base):

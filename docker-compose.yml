@@ -1,5 +1,18 @@
-# Local database only. The apps run directly; see README.md.
+# Local database, API and worker. The web app runs directly; see README.md.
+x-backend: &backend
+  build: backend
+  env_file: backend/.env
+  environment:
+    DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/proposals
+  depends_on:
+    db: { condition: service_healthy }
 services:
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *backend
+    command: python -m app.worker
   db:
     image: pgvector/pgvector:pg17
     environment:
@@ -7,5 +20,9 @@ services:
       POSTGRES_DB: proposals
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30
 volumes:
   db:

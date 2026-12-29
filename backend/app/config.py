@@ -34,6 +34,27 @@ class Settings(BaseSettings):
     job_max_attempts: int = 2
     worker_poll_seconds: float = 1
 
+    # Where people open the app; used in links inside emails.
+    public_url: str = "http://localhost:3000"
+    # "simulated" sends nothing and is for development; "disabled" refuses to send.
+    email_mode: Literal["simulated", "disabled", "resend"] = "disabled"
+    resend_api_key: SecretStr | None = None
+    resend_webhook_secret: SecretStr | None = None
+    email_from: str = "Koya Talent <proposals@example.invalid>"
+    # Comma-separated. Nobody else can be emailed, whatever a proposal says.
+    email_allowlist: str = ""
+    email_timeout_seconds: float = 20
+    # Resend forgets idempotency keys after 24 hours, so stop retrying before then.
+    delivery_retry_hours: float = 23
+
+    link_secret: SecretStr = SecretStr("development-only-link-secret-not-for-production")
+    link_days: int = 30
+    link_access_days: int = 90
+    link_downloads_per_window: int = 10
+    link_download_window_minutes: int = 10
+
+    pdf_timeout_seconds: float = 30
+
     demo_password: SecretStr | None = None
 
     @model_validator(mode="after")
@@ -43,6 +64,13 @@ class Settings(BaseSettings):
                 raise ValueError("SIMULATE_LLM is not allowed in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
+            if self.email_mode == "simulated":
+                raise ValueError("EMAIL_MODE=simulated is not allowed in production")
+            secret = self.link_secret.get_secret_value()
+            if len(secret) < 32 or secret.startswith("development-only"):
+                raise ValueError("LINK_SECRET must be set to at least 32 random characters in production")
+        if self.email_mode == "resend" and not (self.resend_api_key and self.resend_webhook_secret):
+            raise ValueError("EMAIL_MODE=resend needs RESEND_API_KEY and RESEND_WEBHOOK_SECRET")
         return self
 
 

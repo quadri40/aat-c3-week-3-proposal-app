@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException
 from app.config import get_settings
 from app.errors import AppError, correlation_id
 from app.logs import configure_logging
-from app.routes import auth, proposals
+from app.routes import auth, proposals, public
 from app.routes.deps import Db
 
 configure_logging()
@@ -26,8 +26,12 @@ app = FastAPI(
 )
 app.include_router(auth.router)
 app.include_router(proposals.router)
+app.include_router(public.router)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# Webhooks carry a signature and no cookie, so the cross-site check doesn't apply.
+WEBHOOKS = "/api/public/webhooks/"
+CLIENT_LINKS = "/api/public/proposals/"
 
 
 def _respond(error: AppError) -> JSONResponse:
@@ -38,7 +42,12 @@ def _respond(error: AppError) -> JSONResponse:
 async def request_context(request: Request, call_next):
     correlation_id.set(f"req_{uuid.uuid4().hex}")
     started = time.perf_counter()
-    if request.method not in SAFE_METHODS and "x-requested-with" not in request.headers:
+    path = request.url.path
+    if (
+        request.method not in SAFE_METHODS
+        and "x-requested-with" not in request.headers
+        and not path.startswith(WEBHOOKS)
+    ):
         # Other sites can't add this header without a CORS check, which we never grant.
         response = _respond(AppError("CSRF_CHECK_FAILED", "Reload the page and try again.", status=403))
     else:
@@ -56,12 +65,14 @@ async def request_context(request: Request, call_next):
             )
     response.headers["X-Correlation-ID"] = correlation_id.get()
     response.headers["Cache-Control"] = "no-store"
-    if request.url.path != "/healthz":
+    if path.startswith(CLIENT_LINKS):
+        path = CLIENT_LINKS + "[token]"  # The link is the client's password, so keep it out of logs.
+    if path != "/healthz":
         log.info(
             "request",
             extra={
                 "method": request.method,
-                "path": request.url.path,
+                "path": path,
                 "status": response.status_code,
                 "ms": round((time.perf_counter() - started) * 1000),
             },

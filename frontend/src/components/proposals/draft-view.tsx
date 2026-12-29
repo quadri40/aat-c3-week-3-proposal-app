@@ -1,16 +1,20 @@
-import Markdown from "react-markdown";
 import { Notice } from "@/components/ui/notice";
-import type { Proposal, Section } from "@/lib/api";
-import { formatTime, ORIGIN } from "@/lib/labels";
+import type { Proposal } from "@/lib/api";
+import { formatTime } from "@/lib/labels";
+import { SectionView } from "./section-view";
 
-const AI_ELEMENTS = ["p", "ul", "ol", "li", "strong", "em"];
+interface DraftViewProps {
+  proposal: Proposal;
+  content: NonNullable<Proposal["content"]>;
+}
 
-export function DraftView({ content }: { content: NonNullable<Proposal["content"]> }) {
+export function DraftView({ proposal, content }: DraftViewProps) {
+  const editable = proposal.actions.includes("edit_sections");
   return (
     <div className="space-y-6">
-      {content.is_stale && (
-        <Notice tone="warn" title="The details have changed since this draft">
-          <p>Generate it again from the Details tab to bring it up to date.</p>
+      {content.may_be_outdated && editable && (
+        <Notice tone="warn" title="The details have changed since this was written">
+          <p>Check that the text still matches, or generate it again from the Details tab.</p>
         </Notice>
       )}
       {content.missing_information.length > 0 && (
@@ -24,35 +28,15 @@ export function DraftView({ content }: { content: NonNullable<Proposal["content"
       )}
       <article className="divide-y divide-line rounded-md border border-line bg-surface px-5 sm:px-8">
         {content.sections.map((section) => (
-          <SectionView key={section.key} section={section} />
+          <SectionView key={section.key} proposal={proposal} section={section} editable={editable} />
         ))}
       </article>
       <p className="text-sm text-muted">
         Draft {content.number}, {formatTime(content.created_at)}.{" "}
-        {content.provider === "simulated" ? "Simulated text, not written by an AI model." : `Written with ${content.model}.`}
+        {content.provider === "simulated"
+          ? "Simulated text, not written by an AI model."
+          : `Written with ${content.model}.`}
       </p>
     </div>
-  );
-}
-
-function SectionView({ section }: { section: Section }) {
-  const verbatim = section.origin === "entered" || section.origin === "missing";
-  const attention = section.origin === "missing" || section.origin === "ai_proposed";
-  return (
-    <section className="space-y-3 py-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="text-lg font-semibold">{section.title}</h2>
-        <span className={`text-sm ${attention ? "text-warn" : "text-muted"}`}>{ORIGIN[section.origin]}</span>
-      </div>
-      {verbatim ? (
-        <p className="whitespace-pre-wrap break-words">{section.body}</p>
-      ) : (
-        <div className="prose-proposal max-w-prose break-words leading-relaxed">
-          <Markdown allowedElements={AI_ELEMENTS} unwrapDisallowed>
-            {section.body}
-          </Markdown>
-        </div>
-      )}
-    </section>
   );
 }

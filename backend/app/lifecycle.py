@@ -15,6 +15,7 @@ ALLOWED: dict[Status, frozenset[Status]] = {
     S.DRAFT: frozenset({S.EXTRACTING, S.GENERATING}),
     S.EXTRACTING: frozenset({S.AWAITING_VERIFICATION, S.DRAFT}),
     S.AWAITING_VERIFICATION: frozenset({S.GENERATING, S.EXTRACTING}),
+    # Also used while one section is rewritten; if that fails the draft is still good.
     S.GENERATING: frozenset({S.IN_REVIEW, S.GENERATION_FAILED}),
     S.GENERATION_FAILED: frozenset({S.GENERATING}),
     S.IN_REVIEW: frozenset({S.GENERATING, S.PENDING_APPROVAL}),
@@ -26,8 +27,13 @@ ALLOWED: dict[Status, frozenset[Status]] = {
     S.SENT: frozenset(),
 }
 
-# Intake may change here. Everywhere else the content is in use, locked or final.
-INTAKE_EDITABLE = frozenset({S.DRAFT, S.AWAITING_VERIFICATION, S.GENERATION_FAILED, S.IN_REVIEW})
+# Editing here cancels the approval and returns the proposal to review.
+REOPENED_BY_EDITING = frozenset({S.APPROVED, S.DELIVERY_FAILED})
+# Details may change here. Everywhere else the content is in use, locked or final.
+DETAILS_EDITABLE = (
+    frozenset({S.DRAFT, S.AWAITING_VERIFICATION, S.GENERATION_FAILED, S.IN_REVIEW}) | REOPENED_BY_EDITING
+)
+SECTIONS_EDITABLE = frozenset({S.IN_REVIEW}) | REOPENED_BY_EDITING
 
 
 def record(

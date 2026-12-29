@@ -88,8 +88,9 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 - Sent from a verified subdomain of the owner's domain. A server-side allowlist limits recipients.
 - Retries reuse one idempotency key and are safe for 24 hours. Sends still unresolved after that become `DELIVERY_UNCERTAIN` and need a person to check them.
 - `SENT` means Resend accepted the email. Delivered and bounced are tracked separately through signed webhooks. A bounce alerts the salesperson.
-- The client gets an unguessable link to the exact approved PDF. It expires after 30 days and can be revoked.
-- The client page is plain: the PDF and a download button, with no logo.
+- The client gets an unguessable link to the exact approved text. It expires after 30 days and can be revoked.
+- The client page is plain: the proposal as a web page and a PDF download button, with no logo. The approver reads the same locked version.
+- PDFs are never stored (changed 2026-12-29). Each download makes one from the locked version and keeps no copy. Each link allows 10 downloads in 10 minutes.
 - Link access logs record time, link, browser type and a shortened IP address, and are deleted after 90 days. They are shown as "link accessed", because email scanners also open links.
 
 ## 7. Audit and data deletion
@@ -116,10 +117,11 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 
 | Default | Reason |
 | --- | --- |
-| The PDF is created when a proposal is submitted, and approval is tied to that file | The approver sees exactly what the client will get |
+| Submitting locks the text, names and date. Approval is tied to a hash of them, plus the PDF template version | The approver sees exactly the words the client will get. This proves the same text, not an identical file |
+| A trial PDF is made at submission and thrown away | Problems surface before the client downloads |
 | Sections are edited as Markdown | Simple to store, compare and sanitize |
 | PDFs are made with WeasyPrint, with remote resources blocked | Lighter and safer than running a browser |
-| Uploaded files and PDFs are stored in Postgres | The API and worker both need them, and volumes are small |
+| Uploaded files are stored in Postgres. Generated PDFs are not stored | The API and worker both need the uploads. Stored PDFs would be extra copies of personal data |
 | A failed extraction returns to `DRAFT` with the error shown | No typed input is lost |
 | Quality pass mark: every automated check passes, and the AI judge averages at least 4 out of 5 | The spec sets no quality threshold |
 
@@ -133,7 +135,7 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 | Two roles | Admin added |
 | Client details sent to providers as written | Known identifiers masked first, then restored by code |
 | PDF or DOCX export | PDF only |
-| The exported document is emailed | A link to it is emailed |
+| The exported document is emailed | A link to a web page is emailed; the PDF is made on download and never stored |
 | Immutable log holds the full proposal | It holds a hash; content is deletable |
 | Targets of 99% or more | Actual run counts reported |
 

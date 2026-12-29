@@ -9,7 +9,9 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { DraftView } from "./draft-view";
 import { HistoryView } from "./history-view";
 import { IntakeForm } from "./intake-form";
+import { LockedView } from "./locked-view";
 import { useProposalDraft } from "./use-proposal-draft";
+import { WorkflowPanel } from "./workflow-panel";
 
 type View = "details" | "draft" | "history";
 const VIEW_LABEL: Record<View, string> = { details: "Details", draft: "Draft", history: "History" };
@@ -46,11 +48,20 @@ export function ProposalEditor({ id }: { id?: string }) {
       : ["details", "history"];
   const view = chosenView && views.includes(chosenView) ? chosenView : views[0];
   const generating = proposal?.status === "GENERATING";
-  const editable = !proposal || proposal.can_edit;
-  const canGenerate = !proposal || proposal.can_generate;
-  const locked = !editable || draft.busy;
+  const editable = !proposal || proposal.actions.includes("edit_details");
+  const canGenerate = !proposal || proposal.actions.includes("generate");
+  const formLocked = !editable || draft.busy;
+  // While the text can't be edited, everyone reads the submitted version itself.
+  const locked =
+    proposal?.submission && proposal.submission.state !== "REJECTED" && !proposal.actions.includes("edit_sections")
+      ? proposal.submission
+      : null;
 
   function generate() {
+    const edited = proposal?.content?.sections.some((section) => section.origin === "edited");
+    if (edited && !window.confirm("This replaces the whole draft, including the sections you edited by hand. Continue?")) {
+      return;
+    }
     if (draft.generate()) {
       setChosenView(null);
       return;
@@ -67,6 +78,7 @@ export function ProposalEditor({ id }: { id?: string }) {
           {proposal ? proposal.intake.company_name || "Untitled proposal" : "New proposal"}
         </h1>
         {proposal && <StatusBadge status={proposal.status} />}
+        {proposal && proposal.revision > 1 && <span className="text-sm text-muted">Revision {proposal.revision}</span>}
       </div>
 
       {views.length > 1 && (
@@ -88,8 +100,8 @@ export function ProposalEditor({ id }: { id?: string }) {
       )}
 
       {generating && (
-        <Notice tone="info" title="Writing your draft…">
-          <p>You can leave this page. The draft will be here when it&apos;s ready.</p>
+        <Notice tone="info" title={proposal.content ? "Rewriting…" : "Writing your draft…"}>
+          <p>You can leave this page. It will be here when it&apos;s ready.</p>
         </Notice>
       )}
       {query.error && proposal && <FailureNotice title="This page may be out of date" error={query.error} />}
@@ -108,7 +120,21 @@ export function ProposalEditor({ id }: { id?: string }) {
         />
       )}
 
-      {view === "draft" && proposal?.content && <DraftView content={proposal.content} />}
+      {proposal?.status === "IN_REVIEW" && proposal.failure && (
+        <FailureNotice title="The section wasn't rewritten" error={proposal.failure} />
+      )}
+
+      {/* Hidden rather than removed, so switching tabs never loses typing. */}
+      {proposal?.content && (
+        <div hidden={view !== "draft"} className="space-y-6">
+          <WorkflowPanel proposal={proposal} unsaved={draft.dirty} />
+          {locked ? (
+            <LockedView proposal={proposal} submission={locked} />
+          ) : (
+            <DraftView proposal={proposal} content={proposal.content} />
+          )}
+        </div>
+      )}
       {view === "history" && proposal && <HistoryView id={proposal.id} version={proposal.version} />}
 
       <form
@@ -125,17 +151,20 @@ export function ProposalEditor({ id }: { id?: string }) {
         <IntakeForm
           intake={draft.intake}
           errors={draft.fieldErrors}
-          disabled={locked}
+          disabled={formLocked}
           onChange={draft.change}
         />
+        {proposal && ["APPROVED", "DELIVERY_FAILED"].includes(proposal.status) && editable && (
+          <Notice tone="warn" title="Changing these details cancels the approval" />
+        )}
         {editable && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
             {canGenerate && (
-              <Button type="submit" disabled={locked}>
+              <Button type="submit" disabled={formLocked}>
                 {proposal?.content ? "Save and generate again" : "Save and generate"}
               </Button>
             )}
-            <Button variant="secondary" disabled={locked || (!!proposal && !draft.dirty)} onClick={draft.save}>
+            <Button variant="secondary" disabled={formLocked || (!!proposal && !draft.dirty)} onClick={draft.save}>
               Save
             </Button>
             <span role="status" className="text-sm text-muted">

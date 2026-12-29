@@ -19,38 +19,34 @@ Start with `PRD.md`, then use the files in `assets/` as reference material for t
 
 ### Run it locally
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and Node 20.9 or later.
+You need Docker and Node 20.9 or later.
 
 ```bash
-docker compose up -d
+cp backend/.env.example backend/.env
 ```
-
-In `backend/`:
 
 ```bash
-cp .env.example .env
-uv run alembic upgrade head
-uv run python -m app.seed
-uv run uvicorn app.main:app --port 8000
+docker compose run --rm api sh -c "alembic upgrade head && python -m app.seed"
 ```
-
-In a second terminal, in `backend/`:
 
 ```bash
-uv run python -m app.worker
+docker compose up --build
 ```
 
-In a third, in `frontend/`:
+In a second terminal, in `frontend/`:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in as `sales@demo.example`. The password is `DEMO_PASSWORD` in `backend/.env`.
+Open http://localhost:3000 and sign in as `sales@demo.example`, or `approver@demo.example` to approve. The password is `DEMO_PASSWORD` in `backend/.env`.
 
 Drafts are simulated by default and labelled as such. To use Claude, set `SIMULATE_LLM=false` and
-`ANTHROPIC_API_KEY` in `backend/.env`, then restart the backend and worker.
+`ANTHROPIC_API_KEY` in `backend/.env`, then run `docker compose up` again.
+
+Emails are simulated too. To see one, with the client's link, run `docker compose logs worker`. To try each failure,
+give the client an address starting with `fail-`, `down-` or `maybe-`.
 
 ### Test it
 
@@ -58,6 +54,10 @@ Drafts are simulated by default and labelled as such. To use Claude, set `SIMULA
 docker compose exec db createdb -U postgres proposals_test
 cd backend && uv run pytest
 ```
+
+This runs outside Docker, so it needs [uv](https://docs.astral.sh/uv/) and
+[Pango](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) for the PDFs. On a Mac that is
+`brew install pango`.
 
 The tests wipe their database, and refuse to run on one whose name doesn't end in `_test`.
 
@@ -68,9 +68,14 @@ users, so you may need to change them, including in `API_ORIGIN`.
 
 1. Create both apps and a Managed Postgres cluster, then attach the cluster to the API app.
 2. Give the API app a private address only: `fly ips allocate-v6 --private -a koya-proposals-api`.
-3. Set `ANTHROPIC_API_KEY` and `DEMO_PASSWORD` with `fly secrets set`. Never commit them.
+3. Set `ANTHROPIC_API_KEY`, `DEMO_PASSWORD` and `LINK_SECRET` with `fly secrets set`. Never commit them.
+   `LINK_SECRET` signs the clients' links: use 32 or more random characters. Changing it breaks links already sent.
 4. Run `fly deploy --no-public-ips` in `backend/`, then `fly deploy` in `frontend/`.
 5. Create the demo accounts: `fly ssh console -a koya-proposals-api -C "python -m app.seed"`.
+
+To send real email, verify a domain with Resend and set `EMAIL_FROM`, `EMAIL_ALLOWLIST`, `EMAIL_MODE=resend`,
+`RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`. Point the Resend webhook at
+`https://<web app>/api/public/webhooks/resend`. Until then nothing can be sent.
 
 The worker and database run all the time and cost money. Fly has no spending cap, so set an alert and remove
 the apps when the demo is over.

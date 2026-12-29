@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // The address is the client's password, so no other site may be told it. Later entries win.
+      { source: "/p/:token", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
 };

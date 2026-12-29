@@ -1,11 +1,26 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from app.routes.deps import CurrentUser, Db
-from app.schemas import AuditOut, ProposalCreate, ProposalOut, ProposalPage, ProposalUpdate, VersionIn
-from app.services import proposals
+from app.routes.public import pdf_response
+from app.schemas import (
+    AuditOut,
+    DecisionIn,
+    DocumentOut,
+    LinkAccessOut,
+    ProposalCreate,
+    ProposalOut,
+    ProposalPage,
+    ProposalUpdate,
+    ResolveIn,
+    SectionEdit,
+    SectionRewrite,
+    SubmitIn,
+    VersionIn,
+)
+from app.services import approvals, delivery, documents, proposals, sections, tracking
 
 router = APIRouter(prefix="/api/proposals", tags=["proposals"])
 
@@ -38,6 +53,72 @@ def update_intake(proposal_id: UUID, body: ProposalUpdate, user: CurrentUser, db
 @router.post("/{proposal_id}/generate", status_code=202)
 def generate(proposal_id: UUID, body: VersionIn, user: CurrentUser, db: Db) -> ProposalOut:
     return proposals.request_generation(db, user, proposal_id, body.version)
+
+
+@router.put("/{proposal_id}/sections/{key}")
+def edit_section(proposal_id: UUID, key: str, body: SectionEdit, user: CurrentUser, db: Db) -> ProposalOut:
+    return sections.edit(db, user, proposal_id, body.version, key, body.body)
+
+
+@router.post("/{proposal_id}/sections/{key}/rewrite", status_code=202)
+def rewrite_section(
+    proposal_id: UUID, key: str, body: SectionRewrite, user: CurrentUser, db: Db
+) -> ProposalOut:
+    return sections.request_rewrite(db, user, proposal_id, body.version, key, body.request)
+
+
+@router.post("/{proposal_id}/submit")
+def submit(proposal_id: UUID, body: SubmitIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return approvals.submit(db, user, proposal_id, body.version, body.confirm_outdated)
+
+
+@router.post("/{proposal_id}/withdraw")
+def withdraw(proposal_id: UUID, body: VersionIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return approvals.withdraw(db, user, proposal_id, body.version)
+
+
+@router.post("/{proposal_id}/decision")
+def decide(proposal_id: UUID, body: DecisionIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return approvals.decide(db, user, proposal_id, body)
+
+
+@router.get("/{proposal_id}/submissions/{submission_id}", response_model=DocumentOut)
+def submitted_document(
+    proposal_id: UUID, submission_id: UUID, user: CurrentUser, db: Db
+) -> documents.Document:
+    return documents.for_staff(db, user, proposal_id, submission_id)
+
+
+@router.get("/{proposal_id}/submissions/{submission_id}/pdf")
+def submitted_pdf(proposal_id: UUID, submission_id: UUID, user: CurrentUser, db: Db) -> Response:
+    return pdf_response(documents.for_staff(db, user, proposal_id, submission_id))
+
+
+@router.post("/{proposal_id}/send", status_code=202)
+def send(proposal_id: UUID, body: VersionIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return delivery.send(db, user, proposal_id, body.version)
+
+
+@router.post("/{proposal_id}/resolve-delivery")
+def resolve_delivery(proposal_id: UUID, body: ResolveIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return delivery.resolve(db, user, proposal_id, body.version, body.outcome)
+
+
+@router.post("/{proposal_id}/deliveries/{delivery_id}/revoke-link")
+def revoke_link(
+    proposal_id: UUID, delivery_id: UUID, body: VersionIn, user: CurrentUser, db: Db
+) -> ProposalOut:
+    return delivery.revoke_link(db, user, proposal_id, body.version, delivery_id)
+
+
+@router.post("/{proposal_id}/revise", status_code=201)
+def revise(proposal_id: UUID, body: VersionIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return delivery.revise(db, user, proposal_id, body.version)
+
+
+@router.get("/{proposal_id}/accesses", response_model=list[LinkAccessOut])
+def accesses(proposal_id: UUID, user: CurrentUser, db: Db) -> list:
+    return tracking.accesses(db, user, proposal_id)
 
 
 @router.get("/{proposal_id}/history", response_model=list[AuditOut])

@@ -173,12 +173,12 @@ def test_details_are_locked_while_generating(sign_in):
 def test_changing_details_marks_the_draft_stale(sign_in, provider):
     client = sign_in("sales")
     proposal, _ = drafted(client, provider)
-    assert proposal["content"]["is_stale"] is False
+    assert proposal["content"]["may_be_outdated"] is False
     changed = client.put(
         f"/api/proposals/{proposal['id']}/intake",
-        json={"version": proposal["version"], "intake": INTAKE | {"estimated_pricing": "$20,000"}},
+        json={"version": proposal["version"], "intake": INTAKE | {"client_needs_summary": "New needs."}},
     ).json()
-    assert changed["content"]["is_stale"] is True
+    assert changed["content"]["may_be_outdated"] is True
 
 
 @pytest.mark.parametrize("who", ["sales2", "approver", "admin"])

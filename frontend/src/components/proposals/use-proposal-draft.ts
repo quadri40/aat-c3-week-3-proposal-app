@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, ApiError, keys, type Intake, type Proposal } from "@/lib/api";
+import { api, ApiError, keys, type Intake, type Proposal, type Status } from "@/lib/api";
 import { EMPTY_INTAKE, REQUIRED, type IntakeField } from "@/lib/labels";
 
 export type FieldErrors = Partial<Record<IntakeField, string>>;
 
 const POLL_MS = 1500;
+const BUSY: Status[] = ["GENERATING", "DELIVERING"];
 
 function sameIntake(a: Intake, b: Intake) {
   return (Object.keys(EMPTY_INTAKE) as IntakeField[]).every((key) => a[key] === b[key]);
@@ -31,16 +32,17 @@ export function useProposalDraft(initialId: string | undefined, salesperson: str
     queryKey: keys.proposal(id ?? "new"),
     queryFn: () => api.proposal(id!),
     enabled: id !== undefined,
-    refetchInterval: (q) => (q.state.data?.status === "GENERATING" ? POLL_MS : false),
+    refetchInterval: (q) => (BUSY.includes(q.state.data?.status ?? "DRAFT") ? POLL_MS : false),
   });
   const proposal = query.data;
   const dirty = !sameIntake(intake, base.intake);
 
   // Follow the server only while nothing is unsaved. With unsaved typing we keep the old
   // version number, so saving over someone else's change is refused rather than silent.
-  if (proposal && !dirty && proposal.version > base.version) {
+  // A change elsewhere in the proposal, such as a section edit, doesn't clash with these fields.
+  if (proposal && proposal.version > base.version && (!dirty || sameIntake(proposal.intake, base.intake))) {
     setBase({ version: proposal.version, intake: proposal.intake });
-    setIntake(proposal.intake);
+    if (!dirty) setIntake(proposal.intake);
   }
 
   function accept(saved: Proposal) {

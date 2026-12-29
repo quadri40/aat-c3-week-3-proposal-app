@@ -23,6 +23,7 @@ export const ORIGIN: Record<Origin, string> = {
   entered: "Exactly as you entered it",
   template: "Standard text",
   missing: "Missing",
+  edited: "Edited by hand",
 };
 
 const EVENTS: Record<string, string> = {
@@ -31,7 +32,48 @@ const EVENTS: Record<string, string> = {
   "generation.requested": "Draft requested",
   "generation.succeeded": "Draft generated",
   "generation.failed": "Generation failed",
+  "content.section_edited": "Section edited",
+  "content.section_rewritten": "Section rewritten by AI",
+  "content.details_synced": "Price or timeline updated in the draft",
+  "rewrite.requested": "Section rewrite requested",
+  "rewrite.succeeded": "Section rewrite finished",
+  "rewrite.failed": "Section rewrite failed",
+  "approval.requested": "Submitted for approval",
+  "approval.withdrawn": "Taken back from approval",
+  "approval.approved": "Approved",
+  "approval.rejected": "Changes requested",
+  "approval.cancelled": "Approval cancelled by an edit",
+  "delivery.requested": "Sending started",
+  "delivery.resent_by_person": "Sent again after checking",
+  "delivery.accepted": "Email accepted for delivery",
+  "delivery.confirmed_by_person": "Confirmed as received",
+  "delivery.failed": "Sending failed",
+  "delivery.uncertain": "Delivery unclear",
+  "email.accepted": "Email on its way",
+  "email.delivered": "Email delivered",
+  "email.delayed": "Email delayed",
+  "email.bounced": "Email bounced",
+  "email.complained": "Email marked as spam",
+  "email.failed": "Email failed",
+  "link.revoked": "Client link turned off",
+  "revision.created": "Revision started",
 };
+
+const LAST_EVENT: Record<string, string> = {
+  accepted: "On its way to the client's inbox.",
+  delivered: "Delivered to the client's inbox.",
+  delayed: "Delayed. The client's mail server hasn't taken it yet.",
+  bounced: "Bounced. It didn't reach the client, so check the address.",
+  complained: "The client marked it as spam.",
+  failed: "It didn't reach the client.",
+};
+export const DELIVERY_PROBLEMS = ["bounced", "complained", "failed"];
+
+export const deliveryLabel = (event: string | null) =>
+  (event && LAST_EVENT[event]) || "Accepted for delivery. We don't know yet whether it arrived.";
+
+const ACCESS: Record<string, string> = { page: "Opened the page", pdf: "Loaded the PDF", download: "Downloaded the PDF" };
+export const accessLabel = (kind: string) => ACCESS[kind] ?? kind;
 
 export const eventLabel = (event: string) => EVENTS[event] ?? event;
 
@@ -61,3 +103,6 @@ export const REQUIRED: readonly IntakeField[] = [
 
 export const formatTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+
+export const formatDate = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(iso));

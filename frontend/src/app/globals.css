@@ -31,6 +31,16 @@ body {
   .prose-proposal > * + * {
     margin-top: 0.75rem;
   }
+  /* The PDF keeps single line breaks too. */
+  .prose-proposal p {
+    white-space: pre-line;
+  }
+  .prose-proposal :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+  }
+  .prose-proposal a {
+    text-decoration: underline;
+  }
   .prose-proposal ul {
     list-style: disc;
     padding-left: 1.25rem;
