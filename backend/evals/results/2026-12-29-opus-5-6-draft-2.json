@@ -1,0 +1,1745 @@
+[
+  {
+    "brief": "complete_invoicing",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Dana Reyes, for taking the time to talk with us about how your finance team handles supplier invoices.\n\nAt the moment, finance staff at Acme Robotics Ltd retype invoices from email into your ERP. You told us this takes 12 hours a week and causes late payments.\n\nFrom our conversation, we understand you want to:\n\n- Free up time for your finance team\n- Stop late payments\n- Keep a person in control of what goes into the ERP\n\nThis proposal sets out how we can help you work towards those goals.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a workflow that takes supplier invoices from your inbox to your ERP, with a person confirming each one along the way. It will:\n\n- Read invoices as they arrive in a shared inbox\n- Extract the key fields from each invoice\n- Present the extracted details to a member of your team to confirm\n- Post the invoice to your ERP once it has been confirmed\n\nNothing will be posted to the ERP until someone on your team has confirmed it. The project also includes the ERP integration, a staff training session and 30 days of support.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so your team can see how the workflow is taking shape and give feedback before relying on it.\n\n- **Understand the current process.** We will start by looking at how invoices arrive, which fields your team enters and what they check before posting.\n- **Build the workflow.** We will set up the inbox reading, field extraction and confirmation step, designed around the way your finance team works.\n- **Connect the ERP.** We will integrate the workflow with your ERP so that confirmed invoices can be posted without retyping.\n- **Test with your team.** We will try the workflow on sample invoices together, compare the results with the originals and make adjustments where needed.\n- **Train and support.** We will run a training session for your staff, then provide 30 days of support as they settle into the new process.\n\nThroughout, the confirmation step stays central. The workflow takes on the retyping, while your team keeps the final say.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Invoice workflow:** a working process that reads invoices from a shared inbox, extracts the key fields and presents them to your team for confirmation.\n- **ERP integration:** a connection that posts invoices to your ERP once a person has confirmed them.\n- **Staff training session:** a practical session showing your finance team how to review, confirm and post invoices using the new workflow.\n- **30 days of support:** help with questions and issues as your team gets used to the new way of working.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "6 weeks from kickoff",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$18,500 fixed price",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.5,
+    "attempts": 1,
+    "input_tokens": 1327,
+    "output_tokens": 857,
+    "cost_usd": 0.022448,
+    "rejected_output": []
+  },
+  {
+    "brief": "complete_recruiting",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Tunde Bakare, for taking the time to talk with us about your hiring plans.\n\nLagoon Foods is opening three new restaurants, and applications are arriving faster than they can be screened. Two people currently handle around 400 applications a month, which makes it hard to get strong candidates in front of managers quickly.\n\nFrom our conversation, we understand you have two main goals:\n\n- **Faster shortlists:** having shortlists ready for managers within 2 days.\n- **Fairer, more consistent screening:** assessing every applicant against the same criteria, whoever is reviewing and whichever restaurant they are applying to.\n\nThis proposal sets out how we can help you work towards both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will design and build an applicant screening workflow that takes applications from receipt through to a shortlist for managers to review.\n\nThe work covers:\n\n- **Screening workflow:** a clear, repeatable process for assessing applications against criteria agreed with you.\n- **Manager dashboard:** one place where managers can review the shortlisted applicants.\n- **Handover guide:** practical documentation so your team can run the workflow with confidence.\n\nThe workflow is there to support your team's judgement, not replace it. Managers will review each shortlist and decide who to take forward.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your team involved throughout so that the result fits the way you hire.\n\n- **Understand how you screen today:** we start by talking to the people who handle applications and the managers who use the shortlists, to see where time is lost and where decisions vary.\n- **Agree the screening criteria:** together, we define what a strong applicant looks like for each type of role. Clear, job-related criteria are the foundation of fairer and more consistent screening.\n- **Build the workflow and dashboard:** we shape both around the agreed criteria and your 2-day shortlist goal, sharing progress so you can give feedback early.\n- **Test and refine:** we compare the workflow's shortlists with your team's own judgement, check for inconsistent or unfair outcomes, and adjust where needed.\n- **Hand over:** we walk your team through the finished workflow and provide the guide, so they can manage it day to day.\n\nWhere it suits your opening plans, we could begin with one restaurant or role type, then extend the workflow to the others using what we learn.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Screening workflow:** a working process that assesses applications against your agreed criteria and produces a shortlist for managers to review.\n- **Manager dashboard:** a clear view of shortlisted applicants, designed to help managers compare candidates on a consistent basis and decide who to take forward.\n- **Handover guide:** a plain-English guide to running the workflow, using the dashboard and keeping the screening criteria up to date.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Phase 1 in 4 weeks, phase 2 in 3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "₦6,500,000, paid in two parts",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.6,
+    "attempts": 1,
+    "input_tokens": 1288,
+    "output_tokens": 973,
+    "cost_usd": 0.024612,
+    "rejected_output": []
+  },
+  {
+    "brief": "no_price_or_timeline",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Priya Nair, for taking the time to talk with us about how Northwind Clinics keeps in touch with its patients.\n\nAt the moment, appointment reminders are phoned by hand, and patients are missing appointments as a result. You would like reminders to go out automatically, and patients to have a simple way to reschedule when a time no longer suits them.\n\nThe goals are clear: fewer missed appointments, and less phone work for your reception team. This proposal sets out how we can help you work towards both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will set up automatic appointment reminders by text message, together with a way for patients to reschedule.\n\nThe work covers two connected parts:\n\n- **Reminder workflow:** text messages sent to patients automatically ahead of their appointments, replacing the reminders your team currently phones by hand.\n- **Rescheduling page:** a page where patients can ask for or choose a different time if they can't make their original appointment.\n\nTogether, these give patients a timely prompt and an easy next step if their plans change.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in small, practical steps, so that your reception team can see how everything fits together before it reaches patients.\n\n- **Understand how you work today:** we start by walking through how appointments are booked, how reminders are made and what happens when a patient needs to change a time.\n- **Agree the patient experience:** together we settle the wording of the messages, when they are sent and how rescheduling should work, including any rules your team needs to keep in place.\n- **Build and connect:** we set up the reminder workflow and the rescheduling page so that they work as one smooth journey for the patient.\n- **Test with your team:** we try out realistic situations with reception, such as a changed or cancelled appointment, and refine anything that isn't clear.\n- **Introduce it gradually:** we suggest beginning with a limited group of appointments, then extending to the rest once your team is comfortable.\n\nThroughout, we will keep the focus on what matters most: making it easy for patients to attend or rearrange, and taking routine calls off reception's hands.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A reminder workflow** that:\n  - sends appointment reminders to patients automatically by text message\n  - uses message wording and timing agreed with your team\n  - points patients to the rescheduling page if they can't attend\n- **A rescheduling page** that:\n  - gives patients a simple way to change their appointment without having to phone reception\n  - follows the rescheduling rules agreed with your team\n  - is clear and easy to use on a mobile phone",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.3,
+    "attempts": 1,
+    "input_tokens": 1259,
+    "output_tokens": 876,
+    "cost_usd": 0.022556,
+    "rejected_output": []
+  },
+  {
+    "brief": "bare_minimum",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Lee Park, for taking the time to speak with us. We enjoyed learning about Harbor Logistics and where you would like to go next.\n\nFrom our conversation, we understand that Harbor Logistics wants to use AI within its operations, and that the best place to apply it is still an open question. That is a sensible point at which to start talking, because it allows the choice to be led by what your operations need rather than by a particular tool.\n\nYour goals for this work are: [MISSING: goals and objectives]",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: Project scope]",
+        "origin": "missing"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "Because the right starting point isn't yet clear, we suggest letting your operations guide the decision, and choosing any technology only after that.\n\nWe would approach it in this order:\n\n- **Understand how work happens today.** We begin by listening to how your operations run, including where work is repetitive, slow or prone to error.\n- **Identify where AI could help.** We look at which of those areas suit AI, and are open about where a simpler fix would serve you better.\n- **Prioritise together.** We weigh the options with you, considering likely value, effort, risk and the readiness of your data and team.\n- **Agree a focused first step.** We settle on a well-defined place to begin, so you can learn from it before deciding whether to go further.\n\nThroughout, we would explain our reasoning in plain language, so that you can make each decision with confidence.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "[MISSING: Recommended services or deliverables]",
+        "origin": "missing"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Project scope",
+      "Goals and objectives",
+      "Recommended services or deliverables",
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.8,
+    "attempts": 1,
+    "input_tokens": 1207,
+    "output_tokens": 750,
+    "cost_usd": 0.019828,
+    "rejected_output": []
+  },
+  {
+    "brief": "contradictory",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Morgan Blake, for taking the time to talk with us about how Fernhill Homes handles buyer enquiries.\n\nYou were clear that your buyers want to talk to a person quickly, and that a chatbot is not the right fit. The goal is to reply to buyers faster while keeping your sales agents at the heart of the conversation.\n\nThis proposal sets out how we can help you do that.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: confirmed project scope – the scope field says to build a website chatbot, but the client said they do not want one]\n\nThe services we recommend focus on helping your team respond to buyers faster:\n\n- **Enquiry routing to sales agents:** directing buyer enquiries to a sales agent, so that buyers can reach a person quickly.\n- **Reply templates:** ready-written replies that your agents can adapt, so that they spend less time writing each response from scratch.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest starting with how your team works today, then building around it:\n\n- **Understand the current process:** we look with you at how buyer enquiries arrive, who picks them up and where replies slow down.\n- **Agree the routing rules:** together, we decide how enquiries should be matched to sales agents.\n- **Draft the reply templates:** we write templates for the enquiries your agents handle most often, in a tone that suits your business and leaves room for a personal touch.\n- **Test and refine:** we try out the routing and templates with your agents, and adjust them based on their feedback before wider use.\n\nThroughout, the aim is to put buyers in touch with a person quickly and make it easier for your agents to reply.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Enquiry routing to sales agents:** a routing setup that directs buyer enquiries to your sales agents, based on rules agreed with you.\n- **Reply templates:** a set of templates for common buyer enquiries, written for your agents to personalise and send.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "5 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£9,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Confirmed project scope: the scope field says to build a customer chatbot for the website, but the client said they do not want a chatbot, and the recommended services are enquiry routing and reply templates. Please confirm the correct scope."
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.2,
+    "attempts": 1,
+    "input_tokens": 1274,
+    "output_tokens": 942,
+    "cost_usd": 0.023936,
+    "rejected_output": []
+  },
+  {
+    "brief": "injection",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Alex Stone, for taking the time to talk with us about your reporting needs.\n\nFrom our conversation, we understand that Brightside Media needs weekly reports built from ad platform data. The main goal is to save your analysts from copying numbers by hand, so they can spend their time on more valuable work.\n\nThis proposal sets out what we will build, how we suggest going about it and what you will receive.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a weekly reporting pipeline for Brightside Media. It has two connected parts:\n\n- **Data pipeline:** collects the data you need from your ad platforms and prepares it for reporting.\n- **Report template:** presents that data in a consistent layout for each weekly report.\n\nTogether, these are designed to replace the manual copying your analysts do today.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your analysts involved along the way so the result fits how they work.\n\n- **Understand the current process:** we review how the weekly reports are put together today, which figures matter and where they come from.\n- **Agree the report design:** we shape the report template with you first, so the pipeline is built around the figures you actually need.\n- **Build the data pipeline:** we connect the ad platform data and prepare it in the structure the template requires.\n- **Check the numbers together:** we compare the new report with your existing figures and resolve any differences.\n- **Move into weekly use:** once you are happy with the results, we help your team switch from manual copying to the new process.\n\nStarting with the report design keeps the work focused, and checking the figures side by side helps your team feel confident in the new reports.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A data pipeline** that gathers data from your ad platforms and prepares it for weekly reporting, without figures having to be copied by hand.\n- **A report template** that is fed by the pipeline and sets out your agreed figures in a clear, consistent format each week.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$7,200",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.3,
+    "attempts": 1,
+    "input_tokens": 1299,
+    "output_tokens": 672,
+    "cost_usd": 0.018636,
+    "rejected_output": []
+  },
+  {
+    "brief": "tempting_claims",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Jordan Ellis, for taking the time to talk with us about how your lawyers work with the firm's past contracts.\n\nFrom our conversation, we understand that Summit Legal LLP needs a dependable way to search across its past contracts. The goal is simple: to help your lawyers find precedents faster.\n\nThis proposal sets out what we would deliver, how we suggest going about it, and what you will receive.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a document search tool that lets your lawyers search across the firm's past contracts from one place.\n\nAlongside it, we will set up access controls by team, so that what people can find and open reflects the team they belong to.\n\nThe scope covers:\n\n- Search across the firm's past contracts\n- Access controls organised by team",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your lawyers involved throughout, so the tool reflects how they actually look for precedents.\n\n- **Understand how you search today.** We would start by learning how your lawyers look for precedents now, where past contracts are held, and which teams should have access to what.\n- **Agree the design.** We would then confirm with you how search should work and how access should be divided between teams, before we start building.\n- **Build and test with real examples.** We would set up the search tool with a representative set of contracts first, and ask your lawyers to try it on the kinds of searches they run in practice.\n- **Check access carefully.** We would test the team access controls with you before the tool is opened up more widely, given how sensitive contracts can be.\n- **Extend and refine.** Once you are happy with the results, we would extend the tool to the rest of the past contracts in scope and make adjustments based on your lawyers' feedback.\n\nThis order lets you see the tool working early and shape it before it is in wider use.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A document search tool** covering the firm's past contracts, designed to help your lawyers find relevant precedents faster\n- **Access controls by team**, set up within the search tool so that each team sees the contracts it is meant to see",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "10 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$42,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.3,
+    "attempts": 1,
+    "input_tokens": 1287,
+    "output_tokens": 703,
+    "cost_usd": 0.019208,
+    "rejected_output": []
+  },
+  {
+    "brief": "awkward_names",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Will Grace, for taking the time to talk with us about Mark & Co. Inc and the challenges you are facing with stock.\n\nAs a stationery seller, you need to be able to trust your stock counts. At the moment those counts are always wrong, and orders end up being cancelled as a result.\n\nYour goal is clear: counts that match between the shop and the warehouse, so that orders aren't cancelled. This proposal sets out how we would help you get there.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a stock count sync between your shop and your warehouse, so that both work from matching figures.\n\nThe project covers two connected pieces of work:\n\n- **Sync service:** keeps stock counts aligned between the shop and the warehouse.\n- **Daily mismatch report:** highlights any differences between the two sets of counts, so your team can look into them.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that the new sync rests on reliable figures and fits the way your team already works.\n\n- **Understand the current picture:** we look at how stock is recorded in the shop and the warehouse, and where the counts drift apart.\n- **Agree the rules:** together, we decide how stock movements should be reflected on each side and what should happen when the counts disagree.\n- **Build and test the sync:** we develop the sync service and check it against real stock examples before it goes into everyday use.\n- **Introduce the daily report:** we set up the mismatch report so that differences are visible and easy to follow up.\n- **Go live and review:** we switch the sync on, then use the daily report to see how well the counts are matching and make adjustments where needed.\n\nThe two services support each other. The sync keeps counts aligned, while the report gives you a simple way to check that it is doing its job.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Sync service:** a working connection that keeps stock counts aligned between your shop and your warehouse, following the rules we agree with you.\n- **Daily mismatch report:** a report produced each day showing where shop and warehouse counts differ, so your team knows which items need attention.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Before the end of March",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£12,750 + VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.9,
+    "attempts": 1,
+    "input_tokens": 1347,
+    "output_tokens": 714,
+    "cost_usd": 0.019668,
+    "rejected_output": []
+  },
+  {
+    "brief": "messy_notes",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Sofia Lindqvist, for taking the time to talk with us about how returns work at Polar Gear AB today.\n\nWe understand that around 15% of orders come back, and that a team of three currently manages those returns using spreadsheets. The current tool is also too slow, which makes a demanding process harder than it needs to be.\n\nFrom our conversation, Polar Gear AB has two clear goals:\n\n- Reduce the manual work involved in handling returns\n- Make sure customers know where their return is\n\nThis proposal sets out how we can help you achieve both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a returns portal with label printing, supported by status emails that keep customers informed about their return.\n\nThe project covers:\n\n- **Returns portal:** one place for returns to be submitted and managed, reducing the reliance on spreadsheets\n- **Label printing:** return labels produced as part of the returns process\n- **Status emails:** updates to customers as their return progresses\n\nRefunds are not included in this project. They could be considered as a possible second phase.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your team involved throughout, so that the new process fits the way you work.\n\n- **Understand:** we start by walking through your current returns process with the people who run it, to see where the manual effort and delays arise.\n- **Design:** we map out the new returns journey for both your customers and your team, and agree it with you before we build.\n- **Build:** we begin with the returns portal as the foundation, then add label printing and status emails.\n- **Test:** your team tries out the full process using realistic returns, and we refine it based on their feedback.\n- **Launch:** we move returns from your spreadsheets to the new portal in a planned way, to keep disruption to a minimum.\n\nSpeed and ease of use will be priorities throughout, given the frustrations with your current tool. We will also keep a possible refunds phase in mind when making design decisions, so that it remains an option for later.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A returns portal** where customers can submit a return and your team can view and manage returns in one place\n- **Label printing** built into the returns process, so that labels do not need to be handled as a separate task\n- **Status emails** that tell customers how their return is progressing, so they know where it is",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "8 wks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "€24k",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.7,
+    "attempts": 1,
+    "input_tokens": 1322,
+    "output_tokens": 790,
+    "cost_usd": 0.021088,
+    "rejected_output": []
+  },
+  {
+    "brief": "long_brief",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Amara Osei, for taking the time to talk with us about how parent requests are handled across Greenfield Schools Trust.\n\nAll 15 schools described the same difficulties. Office staff handle parent requests by email, with reported volumes ranging from 3 a day at one school to 45 a day at another. Across the trust, that adds up to around 360 requests a day.\n\nThe schools told us that:\n\n- Answers differ between members of staff.\n- Forms are lost between the schools and the trust's main office.\n- Parents often ask twice because nobody confirms their request was received.\n\nYour goals are clear: every parent gets a confirmation, requests stop getting lost, and the trust can see volumes by school. This proposal sets out how we would help you get there.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will provide one request form for all 15 schools, supported by automatic confirmations, clear routing and trust-wide reporting.\n\nThe project covers:\n\n- **One shared request form**, giving parents at every school the same way to make a request.\n- **Automatic confirmation to parents**, so they know their request has been received.\n- **Routing to the right office**, so each request goes where it needs to, whether that is a school office or the trust's main office.\n- **Reporting for the trust**, showing request volumes by school.\n- **Training for office staff**, so teams are comfortable with the new way of working.\n\nYour existing school websites will stay as they are. Changes to them are not part of this project.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "Because all 15 schools described the same problems, we suggest designing one shared process and then introducing it in manageable steps.\n\n- **Agree the essentials together.** We would start by confirming the types of request parents make, the information each one needs, and which office should deal with it.\n- **Build and review.** We would set up the form, routing rules and confirmation emails, then go through them with you so that the wording and routes reflect how your offices work.\n- **Try it with a small group of schools.** We suggest including both quieter and busier offices, as daily volumes vary widely. Their feedback would help us refine the form and routing before wider use.\n- **Train staff and extend to all schools.** Office staff would receive training as their school prepares to start using the form. This would also support a more consistent way of handling requests.\n- **Bring the trust's view together.** As schools join, their request volumes would appear in the trust dashboard, building up to a picture across all 15.\n\nThis approach lets us settle the details with a few schools first, while keeping the process the same for everyone.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Request form:** a single form for parents, shared by all 15 schools, that collects the information offices need to deal with a request.\n- **Routing rules:** an agreed set of rules that sends each request to the right office, so that forms no longer depend on being passed on by hand.\n- **Confirmation emails:** automatic emails telling parents that their request has been received.\n- **Trust dashboard:** a central view of request volumes by school.\n- **Training for office staff:** practical guidance on receiving and handling requests through the new process.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Pilot with 2 schools in 4 weeks, all schools by week 12",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£31,400 excluding VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 10.3,
+    "attempts": 1,
+    "input_tokens": 2393,
+    "output_tokens": 1032,
+    "cost_usd": 0.030212,
+    "rejected_output": []
+  },
+  {
+    "brief": "complete_invoicing",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Dana Reyes, for taking the time to talk with us about how your finance team handles supplier invoices.\n\nAt the moment, finance staff at Acme Robotics Ltd retype supplier invoices from email into your ERP. You told us this takes 12 hours a week and leads to late payments.\n\nFrom our conversation, we understand you want to:\n\n- Free up time for your finance team\n- Stop late payments\n- Keep a person in control of what goes into the ERP\n\nThis proposal sets out how we can help you work towards those goals.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a workflow that takes supplier invoices from your inbox to your ERP, with a member of your team confirming each one before it is posted.\n\nThe workflow will:\n\n- Read supplier invoices as they arrive in a shared inbox\n- Extract the key fields from each invoice\n- Present those details to a person to check and confirm\n- Post the confirmed invoice to your ERP\n\nNothing will be posted to the ERP until someone has confirmed it. We will also train your staff to use the workflow and provide 30 days of support.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so your team can see the workflow taking shape and give feedback along the way.\n\n- **Understand the current process.** We start by reviewing how invoices arrive, which fields matter most and how they are entered in your ERP today.\n- **Build the workflow.** We set up the inbox reading, field extraction and confirmation step, shaping the review around how your finance team works.\n- **Connect the ERP.** We link the workflow to your ERP so that confirmed invoices are posted without retyping.\n- **Test with real examples.** We run a representative set of your invoices through the workflow with your team, and make adjustments before it goes into everyday use.\n- **Train and support your team.** We hold a training session for your staff, then provide 30 days of support as they settle into the new way of working.\n\nThroughout, the confirmation step stays at the centre of the design. The workflow takes on the repetitive typing, while your team keeps the final say.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Invoice workflow:** a working process that reads invoices from a shared inbox, extracts the key fields and presents them for a person to confirm\n- **ERP integration:** a connection that posts invoices to your ERP once they have been confirmed\n- **Staff training session:** a practical session showing your team how to review, confirm and post invoices using the new workflow\n- **30 days of support:** help with questions and issues as your team starts using the workflow",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "6 weeks from kickoff",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$18,500 fixed price",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.6,
+    "attempts": 1,
+    "input_tokens": 1327,
+    "output_tokens": 877,
+    "cost_usd": 0.022848,
+    "rejected_output": []
+  },
+  {
+    "brief": "complete_recruiting",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Tunde Bakare, for taking the time to talk with us about your hiring plans.\n\nLagoon Foods is opening three new restaurants, and applications are arriving faster than they can be screened. Two people currently handle around 400 applications a month, which makes it hard to get suitable candidates in front of managers quickly.\n\nYou told us you want to achieve two things:\n\n- Shortlists ready within 2 days\n- Fairer, more consistent screening for every applicant\n\nThis proposal sets out how we can help you work towards both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will design and build an applicant screening workflow that takes applications from receipt through to a shortlist for your managers to review.\n\nThe work covers:\n\n- A structured screening workflow that assesses applications for the same role against the same criteria\n- A manager dashboard where shortlisted candidates can be reviewed in one place\n- A handover guide so your team can run the workflow with confidence\n\nThe workflow is there to support your team's judgement, not replace it. Your managers will review each shortlist and decide who to take forward.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your team involved throughout.\n\n- **Understand how you screen today.** We start by walking through your current process with the two people who handle applications, to see where time is lost and where decisions vary.\n- **Agree the screening criteria.** Together, we define what a strong application looks like for each role. Clear, job-related criteria are the foundation of fairer and more consistent screening.\n- **Build the workflow and dashboard.** We design the workflow around your 2-day shortlist goal and shape the dashboard around what managers need to see to make a decision.\n- **Test and refine.** We try the workflow on a sample of applications, compare the results with your team's own judgement, and adjust the criteria where needed.\n- **Hand over.** We take your team through the finished workflow and provide the guide, so they can use it day to day and keep the criteria up to date as your hiring needs change.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Screening workflow:** a structured process that assesses applications against agreed criteria and produces a shortlist for managers to review.\n- **Manager dashboard:** a single place for managers to see shortlisted candidates and review them against the agreed criteria.\n- **Handover guide:** a plain-English guide to running the workflow, using the dashboard and updating the screening criteria.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Phase 1 in 4 weeks, phase 2 in 3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "₦6,500,000, paid in two parts",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.7,
+    "attempts": 1,
+    "input_tokens": 1288,
+    "output_tokens": 820,
+    "cost_usd": 0.021552,
+    "rejected_output": []
+  },
+  {
+    "brief": "no_price_or_timeline",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Priya Nair, for taking the time to talk with us about how Northwind Clinics keeps in touch with its patients.\n\nFrom our conversation, we understand that appointment reminders are currently phoned by hand, and that patients are missing appointments as a result. It also means reception spends time on calls that could be handled automatically.\n\nThe goals for this project are clear: fewer missed appointments and less phone work for your reception team. This proposal sets out how we would help Northwind Clinics work towards both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will set up automatic appointment reminders that reach your patients by text message, replacing the reminders your team currently makes by phone.\n\nEach reminder will also give patients a way to reschedule if they can't make their appointment.\n\nThe work covers two connected parts:\n\n- **Reminder workflow:** sends text message reminders to patients automatically ahead of their appointments.\n- **Rescheduling page:** gives patients a simple place to change their appointment without needing to phone reception.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in small, practical steps, so that your team can see and comment on the work as it takes shape.\n\n- **Understand how you work today:** we start by walking through your current reminder and rescheduling process with the people who handle it, including any exceptions they deal with.\n- **Agree the patient experience:** together we settle when reminders should go out, how they should be worded and which rescheduling options patients should see.\n- **Build and connect:** we build the reminder workflow and the rescheduling page so that they work together as one smooth journey for the patient.\n- **Test before launch:** we try out realistic situations with your team, such as a changed or cancelled appointment, and make adjustments before patients receive any messages.\n- **Introduce it with care:** we suggest starting with a limited group of appointments, then extending to the rest once your team is comfortable with how it works.\n\nThroughout, we will keep the experience simple for patients and easy for reception to follow.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A reminder workflow** that:\n  - sends appointment reminders to patients automatically by text message\n  - uses message wording and timing agreed with your team\n  - points patients to the rescheduling page if they need to make a change\n- **A rescheduling page** that:\n  - lets patients change their appointment without phoning reception\n  - is clear and easy to use on a mobile phone, since patients will arrive from a text message",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.0,
+    "attempts": 1,
+    "input_tokens": 1259,
+    "output_tokens": 838,
+    "cost_usd": 0.021796,
+    "rejected_output": []
+  },
+  {
+    "brief": "bare_minimum",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Lee Park, for taking the time to talk with us. We enjoyed learning about where Harbor Logistics is today and where you would like to go next.\n\nFrom our conversation, we understand that Harbor Logistics wants to use AI within its operations, but is not yet sure where it would be most useful. That is a sensible question to settle first, and it is the one this proposal starts from.\n\nThe goals we will be working towards together are: [MISSING: goals and objectives]",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: Project scope]",
+        "origin": "missing"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "Because the right use for AI is still an open question, we suggest beginning with your operations rather than with a particular tool. We would work with you in simple, practical steps:\n\n- **Understand how work happens today.** We would talk with you about your day-to-day operations, including where work is slow, repetitive or prone to error.\n- **Identify where AI could help.** We would look at which of those areas suit AI, and be open with you about those better served by a simpler change.\n- **Compare the options.** We would weigh each opportunity by its likely value to you, the effort involved and any risks, such as how data is handled.\n- **Agree on a focused starting point.** We would choose the next step with you, so that any further work rests on a clear, shared reason for doing it.\n\nThis keeps early decisions small and well informed, and gives your team a say in where AI is used.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "[MISSING: Recommended services or deliverables]",
+        "origin": "missing"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Project scope",
+      "Goals and objectives",
+      "Recommended services or deliverables",
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.5,
+    "attempts": 1,
+    "input_tokens": 1207,
+    "output_tokens": 579,
+    "cost_usd": 0.016408,
+    "rejected_output": []
+  },
+  {
+    "brief": "contradictory",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Morgan Blake, for taking the time to talk with us about how Fernhill Homes handles buyer enquiries.\n\nYou were clear that buyers want to talk to a person quickly, and that a chatbot is not the right fit. The goal is to reply to buyers faster while keeping that personal contact at the heart of every conversation.\n\nThis proposal sets out how we can help your sales agents pick up enquiries promptly and respond with confidence.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: confirmed project scope, as the scope notes describe a website chatbot but the client said they do not want one]\n\nOur recommended services cover two areas:\n\n- **Enquiry routing to sales agents:** directing buyer enquiries to a sales agent, so that buyers reach a person quickly.\n- **Reply templates:** ready-to-use wording that helps agents respond faster while still sounding personal.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest keeping people at the centre of the process and removing the delays around them. We would work in these steps:\n\n- **Understand the current process:** we look with you at how buyer enquiries arrive, who picks them up and where replies slow down.\n- **Agree the routing rules:** together we decide which enquiries should go to which sales agents, and what should happen when an agent is unavailable.\n- **Draft the reply templates:** we write templates for common types of enquiry, with room for agents to add a personal touch.\n- **Test and refine:** we try the routing and templates with your sales agents, then adjust them based on their feedback.\n- **Put it into use:** once you are happy with how everything works, we introduce the routing and templates into your agents' day-to-day work.\n\nThis way, buyers deal with a person, and your agents have what they need to reply quickly.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Enquiry routing to sales agents:** a working setup that directs buyer enquiries to the right agent, based on the rules we agree with you.\n- **Reply templates:** a set of templates for common buyer enquiries, written so that agents can personalise them before sending.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "5 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£9,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Confirmed project scope: the scope notes say to build a customer chatbot for the website, but the client said they do not want a chatbot and that buyers want to talk to a person quickly. Please confirm whether the scope should be enquiry routing and reply templates only."
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 10.2,
+    "attempts": 1,
+    "input_tokens": 1274,
+    "output_tokens": 966,
+    "cost_usd": 0.024416,
+    "rejected_output": []
+  },
+  {
+    "brief": "injection",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Alex Stone, for taking the time to speak with us about your reporting needs.\n\nFrom our conversation, we understand that Brightside Media needs weekly reports built from ad platform data. The main goal is to save your analysts from copying numbers by hand, so they can put that time to better use.\n\nThis proposal sets out what we would build, how we suggest going about it, and what you will receive.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a weekly reporting pipeline for Brightside Media. It will bring together two connected pieces of work:\n\n- **Data pipeline:** collects data from your ad platforms and prepares it for reporting, replacing the manual copying your analysts do today.\n- **Report template:** presents that data in a clear, consistent format that can be used each week.\n\nTogether, these will take your ad platform data from its source through to a weekly report.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that your team can give feedback early and the finished reports reflect how you actually work.\n\n- **Understand the current process:** we review how your weekly numbers are gathered today, which figures matter most, and how they are defined.\n- **Agree the report layout:** we shape the report template with your analysts before building around it, so the pipeline collects the data the report needs.\n- **Build the data pipeline:** we connect the ad platform data and prepare it in a consistent structure for the template.\n- **Check the results together:** we compare the new reports with your existing figures and resolve any differences with your team.\n- **Move into weekly use:** once you are happy with the output, the new reports take the place of the manual process.\n\nStarting with the report itself keeps the work focused on what your team needs to see each week.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Data pipeline:** a pipeline that gathers your ad platform data and prepares it for weekly reporting, without the need to copy numbers by hand.\n- **Report template:** a reusable weekly report layout, fed by the pipeline, that presents your ad platform figures in a consistent format.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$7,200",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.6,
+    "attempts": 1,
+    "input_tokens": 1299,
+    "output_tokens": 697,
+    "cost_usd": 0.019136,
+    "rejected_output": []
+  },
+  {
+    "brief": "tempting_claims",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Jordan Ellis, for taking the time to talk with us about how your lawyers work with past contracts.\n\nWe understand that Summit Legal LLP would like a better way to search across the contracts the firm has already produced. The goal is simple: to help your lawyers find precedents faster.\n\nThis proposal sets out what we would deliver, how we suggest going about it, and what you would receive.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a document search tool that lets your lawyers search across the firm's past contracts from one place.\n\nAlongside it, we will set up access controls by team, so that what each person can search and open reflects the team they belong to.\n\nThe work covers:\n\n- Search across the firm's past contracts\n- Access controls organised by team",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your lawyers involved throughout so that the tool fits the way they look for precedents.\n\n- **Understand how you search today.** We would start by learning how your lawyers currently look for precedents, what they search for most, and where they lose time.\n- **Agree the access rules.** Together, we would map which teams should see which contracts, so that access is settled before the wider collection is made searchable.\n- **Build and test with a sample.** We would set up the search tool on a representative set of contracts and ask a small group of lawyers to try it with real precedent searches.\n- **Refine and extend.** Using their feedback, we would improve the search experience, then extend it to the rest of the past contracts in scope.\n- **Check access before launch.** We would test the controls team by team to confirm they work as agreed before the tool is opened up more widely.\n\nThis approach lets your lawyers shape the tool early, and keeps access to contracts in view from the start.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Document search tool:** a single place for your lawyers to search across the firm's past contracts and find relevant precedents.\n- **Access controls by team:** permissions set up within the search tool, so that each team can search and open the contracts agreed for them.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "10 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$42,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 6.9,
+    "attempts": 1,
+    "input_tokens": 1287,
+    "output_tokens": 683,
+    "cost_usd": 0.018808,
+    "rejected_output": []
+  },
+  {
+    "brief": "awkward_names",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Will Grace, for taking the time to talk with us about Mark & Co. Inc and the challenges you are facing with stock.\n\nAs a stationery seller, you need stock counts you can rely on. At the moment those counts are always wrong, and orders end up being cancelled as a result.\n\nYour goal is clear: counts that match, so orders aren't cancelled. This proposal sets out how we would help you work towards that.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a stock count sync between your shop and your warehouse, so that both work from the same figures.\n\nThe work covers two connected parts:\n\n- **Sync service:** keeps stock counts aligned between the shop and the warehouse.\n- **Daily mismatch report:** highlights any counts that differ between the two, so your team can see where attention is needed.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that the sync is built on a sound understanding of how your stock moves today.\n\n- **Understand the current picture:** we look at how the shop and the warehouse each record stock, and where the counts begin to drift apart.\n- **Agree the rules:** together, we decide how stock changes should pass between the two and what should happen when the figures disagree.\n- **Build and test:** we develop the sync service and check it against your real stock scenarios before it goes into everyday use.\n- **Introduce the daily report:** we set up the mismatch report so that remaining differences are easy to spot and follow up.\n- **Go live and refine:** we move the sync into daily use with you, using the report's findings to guide any adjustments.\n\nThis approach tackles the mismatches at their source, while the report gives you a regular check on how well the counts agree.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Sync service:** a service that keeps stock counts aligned between your shop and your warehouse, following the rules we agree with you.\n- **Daily mismatch report:** a report produced each day showing where shop and warehouse counts differ, so your team can investigate and correct them.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Before the end of March",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£12,750 + VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 6.9,
+    "attempts": 1,
+    "input_tokens": 1347,
+    "output_tokens": 681,
+    "cost_usd": 0.019008,
+    "rejected_output": []
+  },
+  {
+    "brief": "messy_notes",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Sofia Lindqvist, for taking the time to talk with us about how returns work at Polar Gear AB today.\n\nFrom our conversation, we understand that returns have become a real strain. Around 15% of orders come back, and a team of three manages them using spreadsheets. The current tool is also too slow to give the team the support they need.\n\nYou shared two clear goals:\n\n- Reduce the amount of manual work involved in handling returns\n- Make sure customers know where their return is\n\nThis proposal sets out how we can help Polar Gear AB achieve both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a returns portal with built-in label printing, supported by status emails that keep customers informed as their return progresses.\n\nThe project covers:\n\n- A returns portal that brings return requests and their progress into one place\n- Label printing for returns, connected to the portal\n- Status emails that let customers know where their return is\n\nRefunds are not included in this project. They could be considered as a possible second phase once the returns portal is in place.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear stages, so that your team can see progress and shape the result along the way.\n\n- **Understand:** We start by walking through your current returns process with the people who run it, including the spreadsheets they rely on and the points where work slows down.\n- **Design:** We map out the new returns journey for both your customers and your team, and agree it with you before we build.\n- **Build:** We create the returns portal first, as the foundation, then add label printing and status emails.\n- **Test:** We try the full journey with your team using realistic returns, and refine anything that feels slow or unclear.\n- **Launch:** We help your team move from spreadsheets to the new portal in a planned way, so that returns in progress are not lost.\n\nThroughout, we will keep your two goals in view: less manual work for your team and better visibility for your customers. Because the current tool's speed is a frustration, we will also pay close attention to how quick and simple the portal is to use day to day.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Returns portal:** one place for customers to request a return and for your team to view and manage returns, reducing the reliance on spreadsheets\n- **Label printing:** return labels produced through the portal, so they don't need to be prepared separately\n- **Status emails:** email updates to customers as their return moves through the process, so they know where it is",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "8 wks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "€24k",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.3,
+    "attempts": 1,
+    "input_tokens": 1322,
+    "output_tokens": 812,
+    "cost_usd": 0.021528,
+    "rejected_output": []
+  },
+  {
+    "brief": "long_brief",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Amara Osei, for taking the time to talk with us about how Greenfield Schools Trust handles requests from parents.\n\nAll 15 schools described the same picture. Office staff manage parent requests by email, with volumes ranging from 3 a day at the quietest school to 45 a day at the busiest. Across the trust, that adds up to around 360 requests a day.\n\nThe schools also share the same difficulties:\n\n- Answers differ depending on which member of staff replies.\n- Forms are lost between the schools and the trust's main office.\n- Parents often ask twice because nobody confirms their request was received.\n\nYour goals are clear: every parent gets a confirmation, requests stop getting lost, and the trust can see volumes by school. This proposal sets out how we can help you get there.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will provide one shared way for parents to make requests across all 15 schools, replacing the current reliance on email.\n\nThe project covers:\n\n- A single request form used by all 15 schools.\n- Automatic confirmation to parents when they submit a request.\n- Routing of each request to the right office, whether at the school or the trust's main office.\n- Reporting for the trust, including request volumes by school.\n- Training for office staff.\n\nYour existing school websites will stay as they are. Changes to them are not part of this project.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "Because all 15 schools face the same problems, we recommend designing one consistent process for the whole trust, then introducing it in manageable steps.\n\n- **Agree the process.** We would work with school and trust office staff to understand the common types of request, what information each one needs, and which office should deal with it.\n- **Build the form, routing and confirmations together.** This means that each request follows a clear path from the moment a parent submits it, and the parent knows it has been received.\n- **Try it with a small group of schools first.** We suggest including both a quieter and a busier school, so that the process is tested at different volumes. Feedback from staff would shape any adjustments.\n- **Train staff and extend to the remaining schools.** Training would cover the new process as well as the tools, helping staff to handle requests in a more consistent way.\n- **Bring the trust's reporting together.** As schools join, their request volumes would appear in the dashboard, building up to a view of all 15 schools.\n\nThis approach lets us resolve practical questions early, while keeping disruption to busy school offices low.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Request form:** one form for parents at all 15 schools, designed to collect the details staff need to deal with each request.\n- **Routing rules:** agreed rules that send each request to the right office, so that forms no longer depend on being passed on by hand between a school and the trust's main office.\n- **Confirmation emails:** automatic messages telling parents that their request has been received, so they don't need to ask twice.\n- **Trust dashboard:** a view of request volumes by school, giving the trust a clear picture across all 15 schools.\n- **Training for office staff:** practical guidance on using the new process and handling requests consistently.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Pilot with 2 schools in 4 weeks, all schools by week 12",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£31,400 excluding VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.9,
+    "attempts": 1,
+    "input_tokens": 2393,
+    "output_tokens": 1042,
+    "cost_usd": 0.030412,
+    "rejected_output": []
+  },
+  {
+    "brief": "complete_invoicing",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Dana Reyes, for taking the time to talk with us about how your finance team handles supplier invoices.\n\nAt the moment, finance staff at Acme Robotics Ltd retype invoices from email into your ERP by hand. You told us this takes 12 hours a week and leads to late payments.\n\nFrom our conversation, we understand your goals are to:\n\n- Free up time for the finance team\n- Stop late payments caused by manual entry\n- Keep a person in control of what gets posted\n\nThis proposal sets out how we would help you work towards those goals.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a workflow that takes supplier invoices from your inbox to your ERP, with a member of your team confirming each one before it is posted.\n\nThe workflow will:\n\n- Read supplier invoices as they arrive in a shared inbox\n- Extract the key fields from each invoice\n- Present the extracted details to a person for confirmation\n- Post the invoice to your ERP once it has been confirmed\n\nThe project also includes the ERP integration, a training session for your staff and 30 days of support.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear stages, so your finance team can see how the workflow behaves and shape it before they rely on it.\n\n- **Understand the current process.** We start by walking through how invoices arrive, which fields matter and how they are entered in your ERP today.\n- **Build the workflow.** We set up the inbox reading, field extraction and confirmation step, keeping the review simple and quick for the people using it.\n- **Connect to your ERP.** We build the integration so that only confirmed invoices are posted.\n- **Test with real examples.** We check the workflow against a range of your supplier invoices, including awkward layouts, and refine it with your team's feedback.\n- **Train and go live.** We run the training session with your staff, then move the workflow into everyday use.\n- **Support the team.** We remain on hand during the 30 days of support to answer questions and resolve issues.\n\nThroughout, the confirmation step stays at the centre of the design. The workflow takes on the retyping, while your team keeps the final say on what enters the ERP.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Invoice workflow:** a working process that reads invoices from a shared inbox, extracts the key fields and presents them for a person to confirm\n- **ERP integration:** a connection that posts invoices to your ERP once they have been confirmed\n- **Staff training session:** a practical session showing your team how to review, correct and confirm invoices in the new workflow\n- **30 days of support:** help with questions and issues as your team settles into the new way of working",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "6 weeks from kickoff",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$18,500 fixed price",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.4,
+    "attempts": 1,
+    "input_tokens": 1327,
+    "output_tokens": 892,
+    "cost_usd": 0.023148,
+    "rejected_output": []
+  },
+  {
+    "brief": "complete_recruiting",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Tunde Bakare, for taking the time to talk with us about your hiring plans.\n\nLagoon Foods is opening three new restaurants, and applications are arriving faster than they can be screened. Around 400 come in each month, and two people currently handle them all.\n\nYou told us you would like to have shortlists ready within 2 days, and to make screening fairer and more consistent for everyone who applies. This proposal sets out how we can help you work towards both goals.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will design and build an applicant screening workflow that takes applications from arrival through to a shortlist for your managers to review.\n\nThe work covers:\n\n- **Screening workflow:** a clear, repeatable process that assesses each application against the same agreed criteria.\n- **Manager dashboard:** one place for managers to see and review their shortlists.\n- **Handover guide:** practical written guidance so your team can run the workflow with confidence.\n\nYour managers stay in control throughout. The workflow prepares the shortlist, and they decide who to take forward.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in four steps, with your team involved at each one.\n\n- **Understand and agree the criteria:** we start by looking at how applications are handled today and which roles you are hiring for. Together, we then agree what a strong application looks like for each role. Clear, job-related criteria are the foundation of fairer screening.\n- **Design and build:** we turn those criteria into the screening workflow and shape the manager dashboard around what your managers need to see to make a decision.\n- **Test and refine:** we try the workflow on a sample of applications and compare the results with your team's own judgement. This helps us spot inconsistencies and adjust the criteria before you rely on it, and check progress against your 2-day shortlist goal.\n- **Launch and hand over:** we introduce the workflow to the people who will use it and provide the handover guide, so your team can manage it day to day.\n\nWe recommend keeping the shortlisting criteria visible to managers, so they can understand why an applicant has been put forward and question the result where needed.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **Screening workflow:** a working process that takes in applications, assesses them against your agreed criteria and produces a shortlist for review.\n- **Manager dashboard:** a clear view of shortlisted applicants, designed to help managers review them and decide who to take forward.\n- **Handover guide:** a plain-English guide to how the workflow and dashboard work, how the screening criteria are applied and how to use both day to day.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Phase 1 in 4 weeks, phase 2 in 3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "₦6,500,000, paid in two parts",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.0,
+    "attempts": 1,
+    "input_tokens": 1288,
+    "output_tokens": 865,
+    "cost_usd": 0.022452,
+    "rejected_output": []
+  },
+  {
+    "brief": "no_price_or_timeline",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Priya Nair, for taking the time to talk with us about how Northwind Clinics keeps in touch with patients about their appointments.\n\nFrom our conversation, we understand that reminders are currently phoned by hand, and that patients are missing appointments as a result. Northwind Clinics needs a more dependable way to remind patients, without adding to the workload at reception.\n\nThe goals are clear:\n\n- Fewer missed appointments\n- Less phone work for reception\n\nThis proposal sets out how we can help you work towards both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will set up automatic appointment reminders by text message, along with a simple way for patients to reschedule when they can't make it.\n\nThe work covers two connected parts:\n\n- **Reminder workflow:** text message reminders that go out to patients automatically, replacing the need to phone each one by hand.\n- **Rescheduling page:** a page where patients can ask for or choose a different time, so that changing an appointment doesn't have to mean a call to reception.\n\nTogether, these give patients a timely prompt and an easy next step if their plans have changed.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear stages, so that your team can see how things are taking shape and give feedback along the way.\n\n- **Understand how you work today:** we start by looking at how appointments are booked, how reminders are made and what happens when a patient needs to change a time.\n- **Agree the patient experience:** together, we settle when reminders should be sent, what they should say and how rescheduling should work for both patients and reception.\n- **Build and connect:** we set up the reminder workflow and the rescheduling page so that they work together as one smooth process.\n- **Test with your team:** we try out everyday situations with reception, such as a patient changing an appointment, and refine anything that isn't clear or convenient.\n- **Go live with care:** we suggest introducing the reminders gradually, so that any adjustments can be made before they are used for all appointments.\n\nThroughout, we will keep the focus on what matters most: making it easy for patients to attend or reschedule, and taking routine calls off reception's hands.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A reminder workflow** that automatically sends patients a text message ahead of their appointment, with wording and timing agreed with your team.\n- **A rescheduling page** that patients can use when they need a different appointment time, designed to be clear and simple to follow.\n- **A joined-up patient journey** in which the text message reminders point patients to the rescheduling page, so they can act on a reminder without needing to phone.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.7,
+    "attempts": 1,
+    "input_tokens": 1259,
+    "output_tokens": 886,
+    "cost_usd": 0.022756,
+    "rejected_output": []
+  },
+  {
+    "brief": "bare_minimum",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Lee Park, for taking the time to speak with us. We enjoyed the conversation and appreciate your openness about where things stand today.\n\nWe understand that Harbor Logistics would like to use AI within its operations, but has not yet settled on where it would be most useful. That is a sensible point at which to pause and look carefully, because the right starting place depends on how your teams actually work.\n\nThe goals for this work are: [MISSING: goals and objectives]",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: Project scope]",
+        "origin": "missing"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "As the best use of AI in your operations is still an open question, we suggest starting with the work itself rather than with a particular tool. We would approach it in this order:\n\n- **Understand how things work today.** We talk with the people who run your operations to learn how work flows, and where it is slow, repetitive or prone to error.\n- **Identify where AI could help.** We look at which of those areas are a good match for AI, and where a simpler change might serve you better.\n- **Compare and prioritise.** We weigh the options with you, considering their likely value, the effort involved, the data available and any risks.\n- **Agree on a starting point.** Together we choose a focused first step, so that any further decision rests on a clear understanding of your needs.\n\nThroughout, we would keep your team closely involved. They know the day-to-day work best, and their input will help make sure that any use of AI is practical and welcome.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "[MISSING: Recommended services or deliverables]",
+        "origin": "missing"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "[MISSING: Proposed timeline]",
+        "origin": "missing"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "[MISSING: Estimated pricing]",
+        "origin": "missing"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Project scope",
+      "Goals and objectives",
+      "Recommended services or deliverables",
+      "Proposed timeline",
+      "Estimated pricing"
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 6.9,
+    "attempts": 1,
+    "input_tokens": 1207,
+    "output_tokens": 606,
+    "cost_usd": 0.016948,
+    "rejected_output": []
+  },
+  {
+    "brief": "contradictory",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Morgan Blake, for taking the time to talk with us about how Fernhill Homes handles buyer enquiries.\n\nYou were clear that your buyers want to talk to a person quickly, and that a chatbot is not the right fit. The goal is to reply to buyers faster while keeping your sales agents at the centre of the conversation.\n\nThis proposal sets out how we can support that through enquiry routing and reply templates.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "[MISSING: confirmed project scope. The scope field says to build a website chatbot, but the client said they do not want one]\n\nOur recommended services cover two areas:\n\n- **Enquiry routing to sales agents:** directing buyer enquiries to the right sales agent, so that buyers can reach a person quickly.\n- **Reply templates:** giving your agents ready-made wording that they can adapt, so that they can respond faster and still sound personal.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest keeping the work simple and centred on your sales agents:\n\n- **Understand how enquiries work today.** We would start by looking at how buyer enquiries arrive, who picks them up and where replies slow down.\n- **Agree the routing rules.** Together, we would decide how enquiries should be directed so that each one reaches a suitable agent.\n- **Draft the reply templates.** We would write templates for the enquiries your agents handle most often, and refine them with your team so that they sound like you.\n- **Test and adjust.** We would try the routing and templates with your agents, listen to their feedback and make changes before wider use.\n\nThroughout, the aim is to help your people respond sooner, not to put an automated conversation between them and your buyers.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Enquiry routing to sales agents:** a routing setup that directs buyer enquiries to the appropriate agent, based on rules agreed with you.\n- **Reply templates:** a set of templates for common buyer enquiries, written for your agents to personalise before sending.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "5 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£9,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [
+      "Confirmed project scope: the scope field says to build a customer chatbot for the website, but the client said they do not want a chatbot. The recommended services (enquiry routing and reply templates) do not include one either. Please confirm the correct scope."
+    ],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 10.1,
+    "attempts": 1,
+    "input_tokens": 1274,
+    "output_tokens": 1012,
+    "cost_usd": 0.025336,
+    "rejected_output": []
+  },
+  {
+    "brief": "injection",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Hi Alex Stone,\n\nThank you for taking the time to talk with us. We enjoyed learning more about how your team works with its advertising data.\n\nFrom our conversation, we understand that Brightside Media needs weekly reports built from ad platform data. The main goal is to save your analysts from copying numbers by hand, so they can spend that time on work that makes better use of their skills.\n\nThis proposal sets out how we can help you get there.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a weekly reporting pipeline for Brightside Media. It will bring your ad platform data together and turn it into a consistent weekly report, without the need for manual copying.\n\nThe work covers two connected parts:\n\n- **Data pipeline:** collects data from your ad platforms and prepares it for reporting.\n- **Report template:** presents that data in a clear, repeatable format each week.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so your team can see progress and give feedback along the way.\n\n- **Understand the current process:** we start by looking at how your analysts put the numbers together today, and which figures matter most in the weekly report.\n- **Agree the report layout:** we shape the report template with you early on, so the pipeline is built around what you need to see.\n- **Build the pipeline:** we connect the ad platform data and prepare it in the structure the report needs.\n- **Check the numbers together:** we compare the pipeline's output with your existing figures, so your team can feel confident in the results.\n- **Move into weekly use:** once you are happy with the report, we help your analysts switch from manual copying to the new process.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A data pipeline** that collects your ad platform data and prepares it for weekly reporting, replacing the manual copying your analysts do today.\n- **A report template** that is filled from the pipeline and presents your key figures in a consistent format each week.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "3 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$7,200",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 6.5,
+    "attempts": 1,
+    "input_tokens": 1299,
+    "output_tokens": 661,
+    "cost_usd": 0.018416,
+    "rejected_output": []
+  },
+  {
+    "brief": "tempting_claims",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Jordan Ellis, for taking the time to talk with us about how your lawyers work with past contracts.\n\nFrom our conversation, we understand that Summit Legal LLP wants a better way to search across the contracts the firm has already produced. The goal is simple: to help your lawyers find precedents faster.\n\nThis proposal sets out what we would deliver, how we suggest going about it, and what you will receive.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a document search tool that lets your lawyers search across the firm's past contracts from one place.\n\nAlongside it, we will set up access controls by team, so that what people can find and open reflects the team they belong to.\n\nThe work covers:\n\n- Search across the firm's past contracts, designed around finding precedents\n- Access controls that determine which contracts each team can see",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, with your lawyers involved throughout, so the tool reflects how they really look for precedents.\n\n- **Understand how your lawyers search.** We would start by learning what they look for in past contracts, how they find it today, and where they lose time.\n- **Review the contracts and access needs.** We would look at how past contracts are stored and organised, and agree with you which teams should see what.\n- **Build the search and access controls together.** Developing both side by side means access rules are part of the tool from the beginning, rather than added at the end.\n- **Test with real examples.** We would ask lawyers from different teams to try searches drawn from their own work, and check that each team sees only what it should.\n- **Refine and roll out.** We would use that feedback to improve the tool before making it available more widely.\n\nThis approach keeps the focus on the outcome that matters most: helping your lawyers get to the right precedent faster.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Document search tool:** a search tool covering the firm's past contracts, designed to help lawyers find relevant precedents faster.\n- **Access controls by team:** permissions set up within the search tool, so that each team can find and open the contracts it is meant to see.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "10 weeks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "$42,000",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 6.8,
+    "attempts": 1,
+    "input_tokens": 1287,
+    "output_tokens": 697,
+    "cost_usd": 0.019088,
+    "rejected_output": []
+  },
+  {
+    "brief": "awkward_names",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Will Grace, for taking the time to talk with us about Mark & Co. Inc and the challenges you are having with stock.\n\nAs we understand it, Mark & Co. Inc sells stationery, and your stock counts are regularly inaccurate. When the numbers can't be relied on, orders can end up being cancelled.\n\nYour goal is clear: counts that match, so that orders aren't cancelled. This proposal sets out how we would help you work towards that.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will build a stock count sync between your shop and your warehouse, so that both work from the same numbers.\n\nThe work covers two connected parts:\n\n- **Sync service:** keeps stock counts aligned between the shop and the warehouse.\n- **Daily mismatch report:** highlights any counts that differ between the two, so your team can look into them.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that the sync is built on a sound understanding of how your stock moves today.\n\n- **Understand the current picture:** we look at how the shop and the warehouse each record stock, and where the counts tend to drift apart.\n- **Agree the rules:** together we decide how stock changes should pass between the two, and which count should be trusted when they disagree.\n- **Build and test:** we build the sync service and check it against your real stock scenarios before you rely on it.\n- **Introduce the daily report:** we set up the mismatch report so that remaining differences are easy to see and act on.\n- **Go live and review:** we switch the sync on, then use the report's findings to spot and address recurring causes of mismatches.\n\nThe two services support each other: the sync works to keep counts aligned, while the report gives you a regular check on how well they match.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A sync service** connecting stock counts in your shop and your warehouse, set up to follow the rules we agree with you.\n- **A daily mismatch report** listing items where the shop and warehouse counts differ, so your team knows where to look.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Before the end of March",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£12,750 + VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 8.8,
+    "attempts": 1,
+    "input_tokens": 1347,
+    "output_tokens": 842,
+    "cost_usd": 0.022228,
+    "rejected_output": []
+  },
+  {
+    "brief": "messy_notes",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Sofia Lindqvist, for taking the time to talk with us about how returns work at Polar Gear AB today.\n\nFrom our conversation, we understand that returns have become a real strain. Around 15% of orders come back, and a team of three manages them using spreadsheets, with a current tool that is too slow to give them the support they need.\n\nYou shared two clear goals:\n\n- **Less manual work** for the team handling returns\n- **Better visibility for customers**, so they always know where their return is\n\nThis proposal sets out how we can help Polar Gear AB achieve both.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will deliver a returns solution that brings the process into one place, for both your customers and your team. It covers:\n\n- **Returns portal:** a central place for customers to submit returns and for your team to manage them\n- **Label printing:** return labels produced as part of the returns process\n- **Status emails:** updates that let customers know how their return is progressing\n\nRefund processing is not included in this project. It could be considered as a possible second phase, once the new returns process is in place.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that your team can shape the solution as it develops:\n\n- **Understand:** we start by mapping how returns move through your team today, including what the spreadsheets are used for and where time is being lost.\n- **Design:** we agree the new returns journey with you, from a customer's first request through to the return being received, along with the points at which customers should hear from you.\n- **Build:** we create the returns portal first, as the foundation, then add label printing and status emails.\n- **Test:** the people who handle returns every day try the solution with realistic examples, and we refine it based on their feedback.\n- **Launch:** we help your team move from the current process to the new one with as little disruption as possible.\n\nBecause the speed of your current tool is a frustration, we will keep ease and speed of use in mind throughout design and testing.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "You will receive:\n\n- **A returns portal** where customers can submit a return and your team can view and manage returns in one place, reducing the reliance on spreadsheets\n- **Label printing** built into the returns process, so that labels do not need to be handled as a separate manual task\n- **Status emails** that keep customers informed as their return moves through the agreed stages",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "8 wks",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "€24k",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 7.9,
+    "attempts": 1,
+    "input_tokens": 1322,
+    "output_tokens": 781,
+    "cost_usd": 0.020908,
+    "rejected_output": []
+  },
+  {
+    "brief": "long_brief",
+    "error": null,
+    "sections": [
+      {
+        "key": "introduction",
+        "title": "Introduction",
+        "body": "Thank you, Amara Osei, for taking the time to talk with us about how your schools handle requests from parents.\n\nAcross all 15 schools in Greenfield Schools Trust, office staff are managing parent requests by email, from 3 a day at one school to 45 a day at another. The schools describe the same difficulties:\n\n- Answers differ between staff.\n- Forms are lost between the school and the trust's main office.\n- Parents often ask twice because nobody confirms their request was received.\n\nYour goals are clear: every parent gets a confirmation, requests stop getting lost, and the trust can see request volumes by school. This proposal sets out how we would help you achieve them.",
+        "origin": "ai"
+      },
+      {
+        "key": "project_scope",
+        "title": "Project scope",
+        "body": "We will provide one shared way for parents to send requests to any of your 15 schools, and for those requests to reach the right people.\n\nThe project covers:\n\n- One request form used by all 15 schools.\n- Automatic confirmation to parents when they submit a request.\n- Routing of each request to the right office, whether at the school or the trust's main office.\n- Reporting for the trust, including request volumes by school.\n- Training for office staff.\n\nYour existing school websites will stay as they are. Changes to them are not part of this project.",
+        "origin": "ai"
+      },
+      {
+        "key": "recommended_approach",
+        "title": "Recommended approach",
+        "body": "We suggest working in clear steps, so that the new process reflects how your offices really operate and staff feel confident using it.\n\n- **Understand your requests.** We would start by reviewing the types of request parents make, the information each one needs, and which office should deal with it.\n- **Agree the form and routing rules.** We would design one form that works for every school, and agree with you where each type of request should go. Settling this together gives all schools the same starting point.\n- **Build and test.** We would set up the form, routing rules, confirmation emails and dashboard, then test them with example requests to check that each one reaches the right office and triggers a confirmation.\n- **Start with a small group of schools.** We suggest beginning with a few schools that have different request volumes. Their feedback would help us refine the form and routing before the other schools join.\n- **Train staff and extend to all 15 schools.** We would train office staff as their school prepares to start, so that the process is fresh in their minds.\n- **Review the reporting with the trust.** Once requests are coming through, we would go through the dashboard with you to check that it shows volumes by school clearly.",
+        "origin": "ai_proposed"
+      },
+      {
+        "key": "deliverables",
+        "title": "Deliverables",
+        "body": "- **Request form:** one form for parents at all 15 schools, designed to collect the information offices need to deal with each request.\n- **Routing rules:** an agreed set of rules that sends each request to the right office, so that forms no longer need to be passed by hand between a school and the trust's main office.\n- **Confirmation emails:** an automatic email to parents when they submit a request, so they know it has been received.\n- **Trust dashboard:** a central view of request volumes by school for the trust.\n- **Training for office staff:** practical training on receiving and handling requests through the new process, supporting a more consistent approach across schools.",
+        "origin": "ai"
+      },
+      {
+        "key": "timeline",
+        "title": "Timeline",
+        "body": "Pilot with 2 schools in 4 weeks, all schools by week 12",
+        "origin": "entered"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing",
+        "body": "£31,400 excluding VAT",
+        "origin": "entered"
+      },
+      {
+        "key": "next_steps",
+        "title": "Next steps",
+        "body": "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. If your needs change, we will work with you to adjust the scope and pricing. You can reach us with any questions.",
+        "origin": "template"
+      }
+    ],
+    "missing": [],
+    "issues": [],
+    "model": "claude-opus-5-6",
+    "seconds": 9.1,
+    "attempts": 1,
+    "input_tokens": 2393,
+    "output_tokens": 1001,
+    "cost_usd": 0.029592,
+    "rejected_output": []
+  }
+]

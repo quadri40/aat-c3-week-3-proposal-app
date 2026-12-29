@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.schemas import Intake, ReadyIntake
 
-PROMPT_VERSION = "draft-1"
+PROMPT_VERSION = "draft-2"
 
 TITLES = {
     "introduction": "Introduction",
@@ -42,8 +42,13 @@ that appears in the source.
 - Never promise a service level, guarantee, result or past achievement the source doesn't mention.
 - Deliverables may explain the recommended services in more detail, but must not add new ones.
 - The recommended approach may be your own suggestion, as long as it fits the scope and services.
-- Where something important is absent, write [MISSING: what is absent] in the text and also list it in \
-missing_information. Don't fill the gap with a plausible guess.
+- Write [MISSING: what is absent] only where the salesperson left a listed field blank, or where the source \
+contradicts itself on something the client would notice. Also list it in missing_information. Never fill \
+such a gap with a plausible guess.
+- Every marker stops the proposal from being sent, so don't use one for details normally settled once work \
+starts, such as software versions, volumes, attendees or contacts. Write around those without inventing them.
+- Leave out anything the client shouldn't read, such as private remarks about them, their budget or our \
+negotiating position.
 
 Write in clear, warm, professional English, speaking as "we" to the client. Use short paragraphs, and \
 Markdown bullet lists where they help. Don't use headings, links, images, tables or HTML."""

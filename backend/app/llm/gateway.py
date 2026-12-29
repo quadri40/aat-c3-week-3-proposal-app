@@ -105,7 +105,13 @@ def _record_usage(
     db.commit()
 
 
-def run(db: Session, request: Request[T], masker: Masker, proposal_id: uuid.UUID) -> Result[T]:
+def run(
+    db: Session,
+    request: Request[T],
+    masker: Masker,
+    proposal_id: uuid.UUID,
+    provider: Provider | None = None,
+) -> Result[T]:
     setting = db.get(ModelSetting, request.task)
     if setting is None or setting.model not in CATALOG:
         raise AppError(
@@ -115,7 +121,7 @@ def run(db: Session, request: Request[T], masker: Masker, proposal_id: uuid.UUID
             stage="generation",
         )
     provider_name, model, effort = setting.provider, setting.model, setting.effort
-    provider = get_provider(provider_name)
+    provider = provider or get_provider(provider_name)
 
     masked = [(tag, masker.mask(text)) for tag, text in request.documents if text.strip()]
     source = "\n".join(text for _, text in masked)

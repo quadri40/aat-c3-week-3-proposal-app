@@ -33,4 +33,5 @@ ignore = ["UP046", "UP047"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"evals/briefs.py" = ["E501"]
 "migrations/versions/*" = ["I", "UP", "E501"]
