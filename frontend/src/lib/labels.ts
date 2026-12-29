@@ -29,6 +29,12 @@ export const ORIGIN: Record<Origin, string> = {
 const EVENTS: Record<string, string> = {
   "proposal.created": "Proposal created",
   "proposal.details_changed": "Details changed",
+  "file.added": "File added",
+  "file.removed": "File removed",
+  "extraction.requested": "Reading call notes started",
+  "extraction.succeeded": "Details filled in from call notes",
+  "extraction.failed": "Call notes weren't read",
+  "extraction.conflict_resolved": "Difference with call notes settled",
   "generation.requested": "Draft requested",
   "generation.succeeded": "Draft generated",
   "generation.failed": "Generation failed",
@@ -100,6 +106,9 @@ export const REQUIRED: readonly IntakeField[] = [
   "salesperson_name",
   "client_needs_summary",
 ];
+
+/** What must be known before any text goes to a provider, so it can be hidden. */
+export const IDENTITY: readonly IntakeField[] = ["client_name", "client_email", "company_name", "salesperson_name"];
 
 export const formatTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));

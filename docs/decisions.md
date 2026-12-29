@@ -11,7 +11,7 @@ This records what was decided while reviewing the technical document. Where the 
 - Fictional client data only, stated in the UI. Controls are built as if real data were coming, with a documented go-live checklist.
 - Code goes to the owner's own repository, not `quadri40/aat-c3-week-3-proposal-app`.
 
-**Production ready includes:** automated tests on every push, database migrations, health checks, login rate limits, structured logs, a tested backup restore, and the go-live checklist.
+**Production ready includes:** automated tests on every push, database migrations, health checks, login rate limits, structured logs, a tested backup restore, and the [go-live checklist](go-live.md).
 
 **Excluded, and documented as such:** single sign-on, multiple companies, malware scanning, OCR, multi-region hosting, load testing, DOCX export, e-signature, and a client accept button.
 
@@ -48,7 +48,9 @@ Fly offers spending alerts but no documented hard cap, so hosting spend must be 
 Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 
 - The form is the source of truth and call notes are optional. Without notes, `DRAFT` goes straight to `GENERATING`.
-- Extraction fills only empty fields. Conflicts are shown for the salesperson to resolve.
+- Extraction fills only empty fields. Conflicts are shown for the salesperson to resolve, and block generating until they are.
+- Price and timeline taken from call notes must be word-for-word quotes, checked by code. A price already on the form is never sent; code compares it.
+- Call notes can only be read before the first draft. Approvers can't see them.
 - Rejection is a recorded event with a required comment, and the status returns to `IN_REVIEW`.
 - Content is locked in `PENDING_APPROVAL`. The salesperson can withdraw it.
 - Editing an approved proposal cancels the approval and returns it to `IN_REVIEW`.
@@ -68,7 +70,16 @@ Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 
 - Files: PDF, DOCX, TXT and Markdown, up to 10 MB each and five per proposal. Scanned PDFs are rejected with a clear message.
 - Two separate search pools: files private to each proposal, and an Admin-managed library of non-client-specific material. Past client proposals are never searchable.
-- Embeddings: Voyage `voyage-4`, stored in pgvector.
+- Embeddings: Voyage `voyage-4`, stored in pgvector. Search compares every passage, because each proposal has too few for an index to help.
+- An uploaded file is deleted once its text has been read. Only the text and the file's name are kept.
+- Client name, client email, company name and salesperson name must be filled in before files can be added, so we know what to mask.
+- The AI gets the closest passages, up to about 14,000 characters from the client's files and 5,000 from the library. Reviewers see which files it was given.
+- Sums of money that appear only in files, such as a client's budget, are refused in drafts.
+- Client files that fit within the limit are given to the AI in full, without searching.
+- When a proposal's files are over that limit, the form tells the salesperson that specific details help find the right parts. It is only guidance and blocks nothing.
+- **Backup search (added 2026-12-29):** when Voyage can't be used, passages are found with Postgres full-text search instead, matching any shared word, under the same proposal isolation and limits. This includes a rejected key or request, which is also logged as an error for an admin. The spending limit still blocks.
+- A file uploaded during an outage is usable straight away through the backup. Its vectors are filled in later by retries, then hourly.
+- Limited search is never silent: it shows on the draft for the salesperson and reviewer, and is in the audit log. It stays on later versions of that draft.
 - Notetaker webhook: one generic signed endpoint that creates a draft with the transcript. Tested with simulated calls.
 
 ### Masking client details
@@ -80,7 +91,7 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 - **Consistent:** the same value gets the same placeholder throughout a proposal. The mapping stays in our database, is never logged, and is deleted with the proposal content.
 - **Where:** in the LLM adapter, so the fallback provider is covered too, and before text is embedded.
 - **Restoring:** by code only, never by another LLM call. An altered or invented placeholder triggers the bounded retry, then `GENERATION_FAILED`. A missing one does so only in a section that requires it, because pricing or timeline may have no reason to name the client. An unrestored placeholder blocks submission for approval.
-- **Not covered:** other names in free text, and context that identifies a client indirectly. Automatic name detection is a go-live checklist item. Masked data is still personal data because it can be reversed.
+- **Not covered:** other names in free text, a company name shortened in a way we can't predict (such as "Acme" for "Acme Robotics"), and context that identifies a client indirectly. Automatic name detection is a go-live checklist item. Masked data is still personal data because it can be reversed.
 
 ## 6. Delivery
 
@@ -121,7 +132,7 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 | A trial PDF is made at submission and thrown away | Problems surface before the client downloads |
 | Sections are edited as Markdown | Simple to store, compare and sanitize |
 | PDFs are made with WeasyPrint, with remote resources blocked | Lighter and safer than running a browser |
-| Uploaded files are stored in Postgres. Generated PDFs are not stored | The API and worker both need the uploads. Stored PDFs would be extra copies of personal data |
+| Uploads sit in Postgres only until their text is read. Generated PDFs are not stored | The API and worker both need the upload. Keeping either would be extra copies of personal data |
 | A failed extraction returns to `DRAFT` with the error shown | No typed input is lost |
 | Quality pass mark: every automated check passes, and the AI judge averages at least 4 out of 5 | The spec sets no quality threshold |
 

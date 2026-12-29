@@ -64,7 +64,12 @@ export function SignedIn({ children }: { children: ReactNode }) {
           <Link href="/" className="font-semibold">
             Koya Talent <span className="font-normal text-muted">Proposals</span>
           </Link>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            {me.data.role === "ADMIN" && (
+              <Link href="/library" className="text-brand underline-offset-4 hover:underline">
+                Company library
+              </Link>
+            )}
             <span className="text-muted">
               {me.data.name}, {ROLE[me.data.role]}
             </span>

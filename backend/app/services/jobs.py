@@ -18,12 +18,14 @@ GENERATE = "generate"
 REWRITE = "rewrite"
 DELIVER = "deliver"
 NOTIFY = "notify"
+EXTRACT = "extract"
+READ_FILE = "read_file"
 
 
 def enqueue(
     db: Session,
     kind: str,
-    proposal_id: uuid.UUID,
+    proposal_id: uuid.UUID | None,
     actor_id: uuid.UUID | None,
     payload: dict[str, Any] | None = None,
 ) -> Job:

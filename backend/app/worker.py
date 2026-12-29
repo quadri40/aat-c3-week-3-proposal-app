@@ -12,7 +12,7 @@ from app.db import SessionLocal
 from app.errors import AppError, correlation_id
 from app.logs import configure_logging
 from app.models import Job
-from app.services import delivery, housekeeping, jobs, notices, proposals, sections
+from app.services import delivery, extraction, files, housekeeping, jobs, notices, proposals, sections
 
 log = logging.getLogger("worker")
 
@@ -28,6 +28,8 @@ class Kind:
 KINDS = {
     jobs.GENERATE: Kind(proposals.generate, proposals.generation_failed),
     jobs.REWRITE: Kind(sections.rewrite, sections.rewrite_failed),
+    jobs.EXTRACT: Kind(extraction.extract, extraction.extraction_failed),
+    jobs.READ_FILE: Kind(files.read, files.read_failed, limited=False),
     jobs.DELIVER: Kind(delivery.deliver, delivery.delivery_failed, limited=False),
     jobs.NOTIFY: Kind(notices.notify, notices.notice_failed, limited=False),
 }
@@ -89,6 +91,7 @@ def main() -> None:
                 tidied = time.monotonic()
                 with SessionLocal() as db:
                     housekeeping.tidy(db)
+                    files.fill_in_vectors(db)
             worked = run_once()
         except Exception:
             # Usually the database restarting. Keep the worker alive and try again.

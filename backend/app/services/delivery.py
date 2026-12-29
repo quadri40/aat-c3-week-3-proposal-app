@@ -23,7 +23,7 @@ from app.models import (
     User,
 )
 from app.schemas import ProposalOut
-from app.services import jobs
+from app.services import files, jobs
 from app.services.access import latest_content, latest_submission, lock_for_worker, lock_own, wrong_state
 from app.services.present import saved
 
@@ -303,8 +303,10 @@ def revise(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> Pro
             model=latest.model,
             prompt_version=latest.prompt_version,
             used_fallback=latest.used_fallback,
+            sources=latest.sources,
         )
     )
+    files.copy_all(db, sent.id, new.id)
     mask = db.get(ProposalMask, sent.id)
     if mask:
         db.add(ProposalMask(proposal_id=new.id, mapping=mask.mapping))

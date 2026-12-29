@@ -11,6 +11,8 @@ primary_region = "iad"
   COOKIE_SECURE = "true"
   CLIENT_IP_HEADER = "x-client-ip"
   PUBLIC_URL = "https://koya-proposals-web.fly.dev"
+  # Change to "voyage" once VOYAGE_API_KEY is set. Until then files can't be added.
+  EMBEDDINGS_MODE = "disabled"
   # Change to "resend" once the domain and its secrets are set.
   EMAIL_MODE = "disabled"
 

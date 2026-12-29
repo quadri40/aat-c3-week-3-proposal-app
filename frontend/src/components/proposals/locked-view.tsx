@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/notice";
 import { api, keys, type Proposal, type Submission } from "@/lib/api";
 import { ORIGIN } from "@/lib/labels";
+import { Credits } from "./credits";
 
 /** The version locked at submission, with notes on how each part was written. */
 export function LockedView({ proposal, submission }: { proposal: Proposal; submission: Submission }) {
@@ -39,13 +40,7 @@ export function LockedView({ proposal, submission }: { proposal: Proposal; submi
         <PdfDownload path={api.submissionPdf(proposal.id, submission.id)} company={locked.data.company_name} />
       </div>
       <ProposalDocument titleAs="h2" document={{ ...locked.data, sections }} />
-      {proposal.content && (
-        <p className="text-sm text-muted">
-          {proposal.content.provider === "simulated"
-            ? "Simulated text, not written by an AI model."
-            : `AI parts written with ${proposal.content.model}.`}
-        </p>
-      )}
+      {proposal.content && <Credits content={proposal.content} />}
     </div>
   );
 }

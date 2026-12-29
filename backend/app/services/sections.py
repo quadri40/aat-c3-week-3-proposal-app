@@ -7,7 +7,7 @@ from app.errors import AppError
 from app.llm import gateway
 from app.models import Job, Proposal, ProposalContent, Status, User
 from app.schemas import Intake, ProposalOut
-from app.services import approvals, jobs
+from app.services import approvals, files, jobs, search
 from app.services.access import latest_content, lock_for_worker, lock_own, wrong_state
 from app.services.present import present, saved
 from app.services.proposals import add_content, ask_model
@@ -66,6 +66,7 @@ def request_rewrite(
             stage="editing",
             proposal_id=str(proposal_id),
         )
+    files.check_all_read(db, proposal.id)
     gateway.check_budget(db)
     approvals.reopen(db, proposal, user)
     proposal.failure = None
@@ -91,17 +92,24 @@ def rewrite(db: Session, job: Job) -> None:
     key = job.payload["section"]
     intake = Intake.model_validate(proposal.intake)
     sections = latest.sections["items"]
+    request = job.payload["request"]
+    documents = content.rewrite_documents(intake, sections, key, request)
+    questions = [f"{content.TITLES[key]}: {request}", *(text for _, text in content.source_documents(intake))]
+    found = search.search(db, proposal, questions)
+    system, prompt_version = content.with_files(
+        content.REWRITE_PROMPT, content.REWRITE_VERSION, found.documents
+    )
     result = ask_model(
         db,
         proposal,
         intake,
         gateway.Request(
             task="regeneration",
-            system=content.REWRITE_PROMPT,
-            documents=content.rewrite_documents(intake, sections, key, job.payload["request"]),
+            system=system,
+            documents=documents + found.documents,
             instruction=content.rewrite_instruction(key),
             schema=content.RewriteOutput,
-            check=content.check_rewrite(key),
+            check=content.no_amounts_from(found.documents, documents, content.check_rewrite(key)),
         ),
     )
     owned = jobs.still_ours(db, job.id, job.lock_token)
@@ -120,9 +128,12 @@ def rewrite(db: Session, job: Job) -> None:
         section=key,
         provider=result.provider,
         model=result.model,
-        prompt_version=content.REWRITE_VERSION,
+        prompt_version=prompt_version,
+        files_used=len(found.items),
+        search_limited=found.limited,
     )
     new.provider, new.model = result.provider, result.model
+    new.sources = found.sources(latest.sources)
     lifecycle.transition(
         db, proposal, Status.IN_REVIEW, "rewrite.succeeded", actor_id=job.actor_id, details={"section": key}
     )

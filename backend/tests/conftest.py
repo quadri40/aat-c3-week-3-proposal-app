@@ -8,6 +8,7 @@ os.environ.update(
     COOKIE_SECURE="false",
     SIMULATE_LLM="false",
     ANTHROPIC_API_KEY="",
+    EMBEDDINGS_MODE="simulated",
 )
 
 import json

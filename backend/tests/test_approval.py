@@ -153,7 +153,7 @@ def test_download_has_the_exact_text_and_nothing_active(draft, sign_in):
 def test_no_pdf_is_kept(draft, db):
     submitted(draft)
     columns = "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'"
-    assert db.scalar(text(columns + " AND data_type = 'bytea'")) == 0
+    assert db.scalar(text(columns + " AND data_type = 'bytea' AND table_name <> 'source_files'")) == 0
 
 
 def test_approver_reads_the_locked_version(draft, sign_in):

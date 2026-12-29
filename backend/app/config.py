@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     ai_daily_cap_usd: Decimal = Decimal("3")
     ai_total_cap_usd: Decimal = Decimal("15")
 
+    # Supporting files. "simulated" matches on shared words and is for development.
+    embeddings_mode: Literal["simulated", "disabled", "voyage"] = "disabled"
+    voyage_api_key: SecretStr | None = None
+    embedding_model: str = "voyage-4"
+    embedding_timeout_seconds: float = 30
+    max_file_bytes: int = 10 * 1024 * 1024
+    max_files_per_proposal: int = 5
+    max_library_files: int = 50
+
     job_lease_seconds: int = 300
     job_max_attempts: int = 2
     worker_poll_seconds: float = 1
@@ -62,6 +71,8 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if self.simulate_llm:
                 raise ValueError("SIMULATE_LLM is not allowed in production")
+            if self.embeddings_mode == "simulated":
+                raise ValueError("EMBEDDINGS_MODE=simulated is not allowed in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
             if self.email_mode == "simulated":
@@ -69,6 +80,8 @@ class Settings(BaseSettings):
             secret = self.link_secret.get_secret_value()
             if len(secret) < 32 or secret.startswith("development-only"):
                 raise ValueError("LINK_SECRET must be set to at least 32 random characters in production")
+        if self.embeddings_mode == "voyage" and not self.voyage_api_key:
+            raise ValueError("EMBEDDINGS_MODE=voyage needs VOYAGE_API_KEY")
         if self.email_mode == "resend" and not (self.resend_api_key and self.resend_webhook_secret):
             raise ValueError("EMAIL_MODE=resend needs RESEND_API_KEY and RESEND_WEBHOOK_SECRET")
         return self

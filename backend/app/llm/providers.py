@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Protocol
@@ -101,8 +102,38 @@ class SimulatedProvider:
             found = re.search(rf"<{tag}>\n(.*?)\n</{tag}>", user, re.S)
             return found.group(1) if found else ""
 
+        wanted = schema.get("properties", {})
+        if "body" in wanted:
+            body = {"body": f"[Simulated rewrite] {source('current_section')}\n\n[[COMPANY_NAME]]"}
+        elif "date_of_call" in wanted:
+            body = self._extract(source("call_notes"), wanted)
+        else:
+            body = self._draft(source)
+        return Completion(
+            text=json.dumps(body), unusable=None, model="simulated", input_tokens=0, output_tokens=0
+        )
+
+    @staticmethod
+    def _extract(notes: str, wanted: dict[str, Any]) -> dict[str, Any]:
+        """Reads only lines such as "Pricing: $5,000"."""
+        labels = {
+            "project_scope": "scope",
+            "goals_and_objectives": "goals",
+            "recommended_services": "services",
+            "proposed_timeline": "timeline",
+            "estimated_pricing": "pricing",
+        }
+        found: dict[str, Any] = dict.fromkeys(wanted, "") | {"open_questions": []}
+        found["client_needs_summary"] = notes.strip().split("\n")[0]
+        for field, label in labels.items():
+            line = re.search(rf"^{label}:[ \t]*(.+)$", notes, re.I | re.M)
+            found[field] = line.group(1).strip() if line else ""
+        return found
+
+    @staticmethod
+    def _draft(source: Callable[[str], str]) -> dict[str, Any]:
         goals = source("goals_and_objectives")
-        body = {
+        return {
             "introduction": "[Simulated draft] Thank you for speaking with us, [[CLIENT_NAME]]. "
             f"This proposal is for [[COMPANY_NAME]].\n\n{source('client_needs_summary')}\n\n"
             + (goals or "[MISSING: Goals and objectives]"),
@@ -112,9 +143,6 @@ class SimulatedProvider:
             "deliverables": source("recommended_services"),
             "missing_information": [],
         }
-        return Completion(
-            text=json.dumps(body), unusable=None, model="simulated", input_tokens=0, output_tokens=0
-        )
 
 
 @lru_cache

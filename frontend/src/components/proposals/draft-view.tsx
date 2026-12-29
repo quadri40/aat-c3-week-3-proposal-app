@@ -1,6 +1,7 @@
 import { Notice } from "@/components/ui/notice";
 import type { Proposal } from "@/lib/api";
 import { formatTime } from "@/lib/labels";
+import { Credits } from "./credits";
 import { SectionView } from "./section-view";
 
 interface DraftViewProps {
@@ -32,11 +33,9 @@ export function DraftView({ proposal, content }: DraftViewProps) {
         ))}
       </article>
       <p className="text-sm text-muted">
-        Draft {content.number}, {formatTime(content.created_at)}.{" "}
-        {content.provider === "simulated"
-          ? "Simulated text, not written by an AI model."
-          : `Written with ${content.model}.`}
+        Draft {content.number}, {formatTime(content.created_at)}
       </p>
+      <Credits content={content} />
     </div>
   );
 }

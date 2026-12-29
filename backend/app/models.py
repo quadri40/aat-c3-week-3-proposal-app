@@ -4,20 +4,23 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     Text,
     UniqueConstraint,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -56,6 +59,12 @@ class SubmissionState(enum.StrEnum):
     WITHDRAWN = "WITHDRAWN"
     # Approved, then the proposal was edited.
     CANCELLED = "CANCELLED"
+
+
+class FileState(enum.StrEnum):
+    PROCESSING = "PROCESSING"
+    READY = "READY"
+    FAILED = "FAILED"
 
 
 class DeliveryState(enum.StrEnum):
@@ -126,6 +135,9 @@ class Proposal(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"), default=1)
     intake: Mapped[dict[str, Any]]
     failure: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    call_notes: Mapped[str] = mapped_column(server_default="", default="", deferred=True)
+    # What the AI took from the call notes and nobody has checked yet: filled, conflicts, questions.
+    extraction: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # The first proposal in the family; set on revisions made after sending.
     revision_of: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("proposals.id", ondelete="SET NULL"), index=True
@@ -153,6 +165,9 @@ class ProposalContent(Base):
     model: Mapped[str]
     prompt_version: Mapped[str]
     used_fallback: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Files whose passages the AI was given: {"items": [{"name", "library"}], "limited"}. "limited" means
+    # some were picked by shared words because search by meaning wasn't available.
+    sources: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"), default=dict)
     created_at: Mapped[datetime] = _now()
 
 
@@ -166,6 +181,51 @@ class ProposalMask(Base):
     mapping: Mapped[dict[str, Any]]
 
 
+EMBEDDING_SIZE = 1024
+
+
+class SourceFile(Base):
+    """Supporting material: private to one proposal, or in the shared library when it has none."""
+
+    __tablename__ = "source_files"
+    # The same file can't be added twice to one proposal, or twice to the library.
+    __table_args__ = (UniqueConstraint("proposal_id", "sha256", postgresql_nulls_not_distinct=True),)
+    id: Mapped[uuid.UUID] = _uuid()
+    proposal_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    kind: Mapped[str]
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str]
+    # The upload itself, only until the worker has read it. After that we keep just the text.
+    data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    state: Mapped[str] = mapped_column(server_default=FileState.PROCESSING, default=FileState.PROCESSING)
+    embedding_model: Mapped[str | None]
+    error_code: Mapped[str | None]
+    # What to tell people: why it failed, or what couldn't be read.
+    note: Mapped[str | None]
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _now()
+
+    @property
+    def words_only(self) -> bool:
+        return self.state == FileState.READY and self.embedding_model is None
+
+
+class FilePassage(Base):
+    __tablename__ = "file_passages"
+    file_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("source_files.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    text: Mapped[str]
+    # Made from the masked text. Searched exactly: one proposal's files are too few for an index.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_SIZE), deferred=True)
+    # For searching by words when vectors aren't available. Postgres keeps it up to date.
+    words: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('english'::regconfig, text)", persisted=True), deferred=True
+    )
+
+
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
@@ -176,12 +236,13 @@ class Job(Base):
             "proposal_id",
             "kind",
             unique=True,
-            postgresql_where=text("status IN ('QUEUED', 'RUNNING') AND kind <> 'notify'"),
+            postgresql_where=text("status IN ('QUEUED', 'RUNNING') AND kind NOT IN ('notify', 'read_file')"),
         ),
     )
     id: Mapped[uuid.UUID] = _uuid()
     kind: Mapped[str]
-    proposal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"))
+    # Empty only for files in the shared library.
+    proposal_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"))
     payload: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"), default=dict)
     status: Mapped[str] = mapped_column(server_default=JobStatus.QUEUED)
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"), default=0)

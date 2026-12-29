@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
-import type { Intake } from "@/lib/api";
-import { REQUIRED, type IntakeField } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
+import type { Extraction, Intake } from "@/lib/api";
+import { formatDate, REQUIRED, type IntakeField } from "@/lib/labels";
 import type { FieldErrors } from "./use-proposal-draft";
 
 interface IntakeFormProps {
@@ -9,12 +10,30 @@ interface IntakeFormProps {
   errors: FieldErrors;
   disabled: boolean;
   onChange: (field: IntakeField, value: string) => void;
+  extraction: Extraction | null;
+  /** Fields with unsaved typing: whoever is typing has already decided. */
+  changed: (field: IntakeField) => boolean;
+  onSettle: (field: IntakeField, use: "form" | "notes") => void;
+  /** Shown after the client's details. */
+  children: ReactNode;
 }
 
-export function IntakeForm({ intake, errors, disabled, onChange }: IntakeFormProps) {
+export function IntakeForm({
+  intake,
+  errors,
+  disabled,
+  onChange,
+  extraction,
+  changed,
+  onSettle,
+  children,
+}: IntakeFormProps) {
   function field(name: IntakeField, label: string, options: { type?: string; rows?: number; hint?: string } = {}) {
-    const { type = "text", rows, hint } = options;
-    return (
+    const { type = "text", rows } = options;
+    const fromNotes = extraction?.filled.includes(name) && !changed(name);
+    const hint = fromNotes ? "From your call notes. Check it." : options.hint;
+    const conflict = changed(name) ? undefined : extraction?.conflicts.find((c) => c.field === name);
+    const input = (
       <Field label={label} required={REQUIRED.includes(name)} hint={hint} error={errors[name]}>
         {(control) =>
           rows ? (
@@ -40,6 +59,26 @@ export function IntakeForm({ intake, errors, disabled, onChange }: IntakeFormPro
         }
       </Field>
     );
+    if (!conflict) return input;
+    return (
+      <div className="space-y-3">
+        {input}
+        <div className="space-y-2 rounded-md border border-warn bg-warn-soft px-4 py-3 text-sm">
+          <p className="font-medium">Your call notes say something different:</p>
+          <p className="whitespace-pre-wrap break-words">
+            {name === "date_of_call" ? formatDate(conflict.suggested) : conflict.suggested}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => onSettle(name, "form")}>
+              Keep mine
+            </Button>
+            <Button variant="secondary" onClick={() => onSettle(name, "notes")}>
+              Use the notes
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -53,6 +92,7 @@ export function IntakeForm({ intake, errors, disabled, onChange }: IntakeFormPro
           {field("salesperson_name", "Salesperson")}
         </div>
       </Group>
+      {children}
       <Group title="What they need">
         {field("client_needs_summary", "Summary of needs", {
           rows: 5,
@@ -72,7 +112,7 @@ export function IntakeForm({ intake, errors, disabled, onChange }: IntakeFormPro
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-semibold">{title}</h2>

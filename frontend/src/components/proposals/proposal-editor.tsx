@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Files } from "@/components/files";
 import { useUser } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
 import { FailureNotice, Notice } from "@/components/ui/notice";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DraftView } from "./draft-view";
 import { HistoryView } from "./history-view";
-import { IntakeForm } from "./intake-form";
+import { CallNotes } from "./call-notes";
+import { Group, IntakeForm } from "./intake-form";
 import { LockedView } from "./locked-view";
 import { useProposalDraft } from "./use-proposal-draft";
 import { WorkflowPanel } from "./workflow-panel";
@@ -57,6 +59,22 @@ export function ProposalEditor({ id }: { id?: string }) {
       ? proposal.submission
       : null;
 
+  const extraction = proposal?.extraction ?? null;
+  const filesPath = (proposalId: string) => `/proposals/${proposalId}/files`;
+
+  /** Wait for the errors to render, then take the user to the first one. */
+  function showErrors() {
+    setChosenView("details");
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus());
+  }
+
+  async function prepareFiles() {
+    const saved = await draft.prepareFiles();
+    if (saved) return filesPath(saved);
+    showErrors();
+    return null;
+  }
+
   function generate() {
     const edited = proposal?.content?.sections.some((section) => section.origin === "edited");
     if (edited && !window.confirm("This replaces the whole draft, including the sections you edited by hand. Continue?")) {
@@ -66,9 +84,7 @@ export function ProposalEditor({ id }: { id?: string }) {
       setChosenView(null);
       return;
     }
-    setChosenView("details");
-    // Wait for the errors to render, then take the user to the first one.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus());
+    showErrors();
   }
 
   return (
@@ -103,6 +119,33 @@ export function ProposalEditor({ id }: { id?: string }) {
         <Notice tone="info" title={proposal.content ? "Rewriting…" : "Writing your draft…"}>
           <p>You can leave this page. It will be here when it&apos;s ready.</p>
         </Notice>
+      )}
+      {proposal?.status === "EXTRACTING" && (
+        <Notice tone="info" title="Reading your notes…">
+          <p>You can leave this page. The form will be filled in when it&apos;s ready.</p>
+        </Notice>
+      )}
+      {extraction && view === "details" && (
+        <Notice tone="warn" title="Check the details we took from your notes">
+          <p>
+            {extraction.conflicts.length > 0
+              ? "Some differ from what you typed. Choose which is right for each one, then generate."
+              : "Correct anything that's wrong, then generate."}
+          </p>
+          {extraction.questions.length > 0 && (
+            <>
+              <p>The notes left these unclear:</p>
+              <ul className="list-disc pl-5">
+                {extraction.questions.map((question) => (
+                  <li key={question}>{question}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Notice>
+      )}
+      {proposal?.status === "DRAFT" && proposal.failure && !draft.error && (
+        <FailureNotice title="The form wasn't filled in" error={proposal.failure} />
       )}
       {query.error && proposal && <FailureNotice title="This page may be out of date" error={query.error} />}
       {draft.error && <FailureNotice title="That didn't work" error={draft.error} />}
@@ -153,7 +196,35 @@ export function ProposalEditor({ id }: { id?: string }) {
           errors={draft.fieldErrors}
           disabled={formLocked}
           onChange={draft.change}
-        />
+          extraction={extraction}
+          changed={draft.changed}
+          onSettle={draft.settle}
+        >
+          {user.role === "SALESPERSON" && (
+            <>
+              <Group title="Call notes (optional)">
+                <CallNotes
+                  id={proposal?.id}
+                  editable={!proposal || proposal.actions.includes("extract")}
+                  onRead={(notes) => {
+                    if (!draft.extract(notes)) showErrors();
+                  }}
+                />
+              </Group>
+              <Group title="Supporting files (optional)">
+                <p className="text-sm text-muted">
+                  Background on this client, such as their brief. The AI uses it when it writes. Price and timeline only
+                  ever come from the form.
+                </p>
+                <Files
+                  path={proposal ? filesPath(proposal.id) : null}
+                  editable={!proposal || proposal.actions.includes("edit_files")}
+                  prepare={prepareFiles}
+                />
+              </Group>
+            </>
+          )}
+        </IntakeForm>
         {proposal && ["APPROVED", "DELIVERY_FAILED"].includes(proposal.status) && editable && (
           <Notice tone="warn" title="Changing these details cancels the approval" />
         )}

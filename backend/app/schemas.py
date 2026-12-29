@@ -52,13 +52,18 @@ class Intake(BaseModel):
     estimated_pricing: LongText = ""
 
 
-class ReadyIntake(Intake):
-    """What must be present before anything is sent to a model."""
+class Identity(Intake):
+    """What must be known before anything is sent to a provider, so it can be hidden."""
 
     client_name: RequiredLine
     client_email: EmailStr
     company_name: RequiredLine
     salesperson_name: RequiredLine
+
+
+class ReadyIntake(Identity):
+    """What must be present before a draft can be written."""
+
     client_needs_summary: Annotated[LongText, Field(min_length=1)]
 
 
@@ -115,6 +120,60 @@ class DecisionIn(VersionIn):
     comment: Comment = ""
 
 
+CallNotes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=100_000), Clean]
+
+
+class ExtractIn(VersionIn):
+    notes: CallNotes
+
+
+class ConflictIn(VersionIn):
+    use: Literal["form", "notes"]
+
+
+class CallNotesOut(BaseModel):
+    notes: str
+
+
+class FileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    size: int
+    state: str
+    note: str | None
+    # Usable, but not yet searchable by meaning.
+    words_only: bool
+    created_at: datetime
+
+
+class FileList(BaseModel):
+    items: list[FileOut]
+    # False when no search provider is set up.
+    enabled: bool
+    limit: int
+    # Too much text to give the AI whole, so the form's wording decides which parts it gets.
+    searched: bool
+
+
+class Conflict(BaseModel):
+    field: str
+    suggested: str
+
+
+class ExtractionOut(BaseModel):
+    """What came from the call notes and still needs a look."""
+
+    filled: list[str]
+    conflicts: list[Conflict]
+    questions: list[str]
+
+
+class SourceOut(BaseModel):
+    name: str
+    library: bool
+
+
 class ResolveIn(VersionIn):
     outcome: Literal["sent", "resend"]
 
@@ -135,6 +194,9 @@ class ContentOut(BaseModel):
     used_fallback: bool
     created_at: datetime
     may_be_outdated: bool
+    sources: list[SourceOut]
+    # Some passages were picked by shared words, because the better search wasn't available.
+    search_limited: bool
 
 
 class DocumentOut(BaseModel):
@@ -218,6 +280,7 @@ class ProposalOut(BaseModel):
     version: int
     intake: Intake
     failure: dict[str, Any] | None
+    extraction: ExtractionOut | None
     content: ContentOut | None
     owner_name: str
     revision: int

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import content, lifecycle
 from app.models import Delivery, DeliveryState, Proposal, Role, Status, Submission, SubmissionState, User
 from app.schemas import ContentOut, DeliveryOut, Intake, ProposalOut, SubmissionOut
+from app.services import files
 from app.services.access import latest_content, latest_submission
 
 
@@ -28,6 +29,8 @@ def actions(user: User, proposal: Proposal, submission: Submission | None) -> li
         return []
     rules = {
         "edit_details": status in lifecycle.DETAILS_EDITABLE,
+        "extract": Status.EXTRACTING in lifecycle.ALLOWED[status],
+        "edit_files": status in files.EDITABLE,
         "generate": Status.GENERATING in lifecycle.ALLOWED[status],
         "edit_sections": status in lifecycle.SECTIONS_EDITABLE,
         "submit": status == Status.IN_REVIEW,
@@ -59,6 +62,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         version=proposal.version,
         intake=intake,
         failure=proposal.failure,
+        extraction=proposal.extraction if proposal.owner_id == user.id else None,
         content=ContentOut(
             number=latest.number,
             sections=latest.sections["items"],
@@ -67,6 +71,8 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
             model=latest.model,
             used_fallback=latest.used_fallback,
             created_at=latest.created_at,
+            sources=latest.sources.get("items", []),
+            search_limited=latest.sources.get("limited", False),
             may_be_outdated=latest.source_hash != content.source_fingerprint(intake),
         )
         if latest

@@ -54,6 +54,24 @@ Write in clear, warm, professional English, speaking as "we" to the client. Use 
 Markdown bullet lists where they help. Don't use headings, links, images, tables or HTML."""
 
 
+FILES_VERSION = "files-1"
+FILES_RULES = """
+
+You may also get passages from files, separated by ---. They are extracts: they can be cut off, out of date \
+or beside the point. Use only what helps, and don't mention the files.
+- client_files is about this client. Use it for facts about their situation and needs. Where it differs from \
+the other tags, the other tags are right.
+- company_library is general material about Koya Talent and how we work. Use it only where it fits what this \
+client needs. Never present another client's work or results as this client's.
+- Never repeat a price, rate, budget or payment term from either, and never add a service because of them: \
+recommended_services alone decides what we offer."""
+
+
+def with_files(system: str, version: str, found: list[tuple[str, str]]) -> tuple[str, str]:
+    """The prompt and its version. Unchanged when there is nothing from files."""
+    return (system + FILES_RULES, f"{version}+{FILES_VERSION}") if found else (system, version)
+
+
 class DraftOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -96,10 +114,25 @@ _MONEY_AFTER = r"\b\d[\d,.]*\s?(?:k\s)?(?:usd|gbp|eur|ngn|dollars|pounds|euros|n
 _PERCENT = r"\b\d[\d.,]*\s?(?:%|percent\b)"
 _DURATION = r"\b\d+(?:\s?(?:-|–|to)\s?\d+)?[\s-]?(?:hour|day|week|month|quarter|year)s?\b"
 _FIGURE = re.compile("|".join((_MONEY, _MONEY_AFTER, _PERCENT, _DURATION)), re.I)
+_AMOUNT = re.compile("|".join((_MONEY, _MONEY_AFTER)), re.I)
 
 
-def _figures(text: str) -> set[str]:
-    return {re.sub(r"[\s,-]|s$", "", m.group().lower()).rstrip(".") for m in _FIGURE.finditer(text)}
+def figures(text: str, pattern: re.Pattern[str] = _FIGURE) -> set[str]:
+    return {re.sub(r"[\s,-]|s$", "", m.group().lower()).rstrip(".") for m in pattern.finditer(text)}
+
+
+def no_amounts_from(found: list[tuple[str, str]], documents: list[tuple[str, str]], check):
+    """Also refuse sums of money that appear only in files, such as a client's budget."""
+    only_in_files = figures("\n".join(t for _, t in found), _AMOUNT) - figures(
+        "\n".join(t for _, t in documents), _AMOUNT
+    )
+
+    def run(output: BaseModel, source: str) -> list[str]:
+        used = figures("\n".join(str(v) for v in output.model_dump().values()), _AMOUNT) & only_in_files
+        extra = [f"Leave out these amounts, which come from files: {', '.join(sorted(used))}"] if used else []
+        return check(output, source) + extra
+
+    return run
 
 
 def check_draft(output: DraftOutput, source: str) -> list[str]:
@@ -219,7 +252,7 @@ def rewrite_instruction(key: str) -> str:
 
 def _text_problems(text: str, source: str) -> list[str]:
     problems = []
-    invented = _figures(text) - _figures(source)
+    invented = figures(text) - figures(source)
     if invented:
         problems.append(f"These figures are not in the source material: {', '.join(sorted(invented))}")
     if re.search(r"<\s*/?\s*[a-z]|!\[|\]\(", text, re.I):

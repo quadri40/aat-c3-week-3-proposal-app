@@ -7,8 +7,11 @@ from app.routes.deps import CurrentUser, Db
 from app.routes.public import pdf_response
 from app.schemas import (
     AuditOut,
+    CallNotesOut,
+    ConflictIn,
     DecisionIn,
     DocumentOut,
+    ExtractIn,
     LinkAccessOut,
     ProposalCreate,
     ProposalOut,
@@ -20,7 +23,7 @@ from app.schemas import (
     SubmitIn,
     VersionIn,
 )
-from app.services import approvals, delivery, documents, proposals, sections, tracking
+from app.services import approvals, delivery, documents, extraction, proposals, sections, tracking
 
 router = APIRouter(prefix="/api/proposals", tags=["proposals"])
 
@@ -48,6 +51,23 @@ def get_proposal(proposal_id: UUID, user: CurrentUser, db: Db) -> ProposalOut:
 @router.put("/{proposal_id}/intake")
 def update_intake(proposal_id: UUID, body: ProposalUpdate, user: CurrentUser, db: Db) -> ProposalOut:
     return proposals.update_intake(db, user, proposal_id, body.version, body.intake)
+
+
+@router.get("/{proposal_id}/call-notes")
+def call_notes(proposal_id: UUID, user: CurrentUser, db: Db) -> CallNotesOut:
+    return extraction.notes(db, user, proposal_id)
+
+
+@router.post("/{proposal_id}/extract", status_code=202)
+def extract(proposal_id: UUID, body: ExtractIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return extraction.request(db, user, proposal_id, body.version, body.notes)
+
+
+@router.post("/{proposal_id}/conflicts/{field}")
+def resolve_conflict(
+    proposal_id: UUID, field: str, body: ConflictIn, user: CurrentUser, db: Db
+) -> ProposalOut:
+    return extraction.resolve(db, user, proposal_id, body.version, field, body.use)
 
 
 @router.post("/{proposal_id}/generate", status_code=202)

@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException
 from app.config import get_settings
 from app.errors import AppError, correlation_id
 from app.logs import configure_logging
-from app.routes import auth, proposals, public
+from app.routes import auth, files, proposals, public
 from app.routes.deps import Db
 
 configure_logging()
@@ -26,6 +26,7 @@ app = FastAPI(
 )
 app.include_router(auth.router)
 app.include_router(proposals.router)
+app.include_router(files.router)
 app.include_router(public.router)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}

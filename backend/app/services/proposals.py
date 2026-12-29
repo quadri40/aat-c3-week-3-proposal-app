@@ -1,17 +1,24 @@
 import uuid
 
-from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import content, lifecycle
+from app import content, extracting, lifecycle
 from app.errors import AppError
 from app.llm import gateway
 from app.masking import Masker
 from app.models import AuditEntry, Job, Proposal, ProposalContent, ProposalMask, Role, Status, User
 from app.schemas import Intake, ProposalOut, ProposalPage, ProposalSummary, ReadyIntake, fingerprint
-from app.services import approvals, jobs
-from app.services.access import get_visible, latest_content, lock_for_worker, lock_own, visible, wrong_state
+from app.services import approvals, files, jobs, search
+from app.services.access import (
+    get_visible,
+    latest_content,
+    lock_for_worker,
+    lock_own,
+    require_details,
+    visible,
+    wrong_state,
+)
 from app.services.present import present, saved
 
 
@@ -64,6 +71,8 @@ def update_intake(
         return present(db, user, proposal)
     approvals.reopen(db, proposal, user)
     proposal.intake = after
+    if proposal.extraction:
+        proposal.extraction = extracting.settle(proposal.extraction, set(changed))
     lifecycle.touch(proposal)
     # Field names only: the audit log never holds client details.
     lifecycle.record(
@@ -105,6 +114,7 @@ def add_content(
         model=previous.model,
         prompt_version=previous.prompt_version,
         used_fallback=previous.used_fallback,
+        sources=previous.sources,
     )
     db.add(new)
     lifecycle.record(
@@ -118,38 +128,31 @@ def add_content(
 
 
 def ready_intake(proposal: Proposal) -> ReadyIntake:
-    try:
-        return ReadyIntake.model_validate(proposal.intake)
-    except ValidationError as exc:
-        fields = []
-        for error in exc.errors(include_input=False, include_url=False):
-            name = str(error["loc"][0])
-            blank = not proposal.intake.get(name)
-            fields.append(
-                {
-                    "field": name,
-                    "message": "Fill this in before generating."
-                    if blank
-                    else "This doesn't look right. Check it.",
-                }
-            )
-        raise AppError(
-            "INTAKE_INCOMPLETE",
-            "Some required details are missing. Fill them in, then generate the proposal.",
-            status=422,
-            stage="intake",
-            proposal_id=str(proposal.id),
-            fields=fields,
-        ) from None
+    return require_details(
+        proposal,
+        ReadyIntake,
+        "Some required details are missing. Fill them in, then generate the proposal.",
+        "Fill this in before generating.",
+    )
 
 
 def request_generation(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> ProposalOut:
     proposal = lock_own(db, user, proposal_id, version)
     if Status.GENERATING in lifecycle.ALLOWED[Status(proposal.status)]:
         ready_intake(proposal)
+        if proposal.extraction and proposal.extraction["conflicts"]:
+            raise AppError(
+                "CONFLICTS_OPEN",
+                "The call notes and the form disagree. Choose which is right for each one, then generate.",
+                status=409,
+                stage="extraction",
+                proposal_id=str(proposal.id),
+            )
+        files.check_all_read(db, proposal.id)
         gateway.check_budget(db)
     lifecycle.transition(db, proposal, Status.GENERATING, "generation.requested", actor_id=user.id)
     proposal.failure = None
+    proposal.extraction = None  # Generating is how the salesperson confirms the details.
     jobs.enqueue(db, jobs.GENERATE, proposal.id, user.id)
     return saved(db, user, proposal)
 
@@ -173,17 +176,22 @@ def generate(db: Session, job: Job) -> None:
         db.rollback()
         return
     intake = ready_intake(proposal)
+    documents = content.source_documents(intake)
+    found = search.search(db, proposal, [text for _, text in documents])
+    system, prompt_version = content.with_files(
+        content.SYSTEM_PROMPT, content.PROMPT_VERSION, found.documents
+    )
     result = ask_model(
         db,
         proposal,
         intake,
         gateway.Request(
             task="generation",
-            system=content.SYSTEM_PROMPT,
-            documents=content.source_documents(intake),
+            system=system,
+            documents=documents + found.documents,
             instruction=content.instruction(intake),
             schema=content.DraftOutput,
-            check=content.check_draft,
+            check=content.no_amounts_from(found.documents, documents, content.check_draft),
         ),
     )
     sections, missing = content.assemble(intake, result.output)
@@ -209,7 +217,8 @@ def generate(db: Session, job: Job) -> None:
             source_hash=content.source_fingerprint(intake),
             provider=result.provider,
             model=result.model,
-            prompt_version=content.PROMPT_VERSION,
+            prompt_version=prompt_version,
+            sources=found.sources(),
         )
     )
     lifecycle.transition(
@@ -223,7 +232,9 @@ def generate(db: Session, job: Job) -> None:
             "content_hash": content_hash,
             "provider": result.provider,
             "model": result.model,
-            "prompt_version": content.PROMPT_VERSION,
+            "prompt_version": prompt_version,
+            "files_used": len(found.items),
+            "search_limited": found.limited,
             "attempts": result.attempts,
             "gaps": len(missing),
         },

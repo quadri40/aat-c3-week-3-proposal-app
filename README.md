@@ -45,6 +45,10 @@ Open http://localhost:3000 and sign in as `sales@demo.example`, or `approver@dem
 Drafts are simulated by default and labelled as such. To use Claude, set `SIMULATE_LLM=false` and
 `ANTHROPIC_API_KEY` in `backend/.env`, then run `docker compose up` again.
 
+Search over supporting files is simulated too, by matching shared words. For real search, set
+`EMBEDDINGS_MODE=voyage` and `VOYAGE_API_KEY`. Files added earlier are then made searchable again by themselves.
+Admins add shared material under Company library: sign in as `admin@demo.example`.
+
 Emails are simulated too. To see one, with the client's link, run `docker compose logs worker`. To try each failure,
 give the client an address starting with `fail-`, `down-` or `maybe-`.
 
@@ -72,6 +76,12 @@ users, so you may need to change them, including in `API_ORIGIN`.
    `LINK_SECRET` signs the clients' links: use 32 or more random characters. Changing it breaks links already sent.
 4. Run `fly deploy --no-public-ips` in `backend/`, then `fly deploy` in `frontend/`.
 5. Create the demo accounts: `fly ssh console -a koya-proposals-api -C "python -m app.seed"`.
+
+The database needs the `vector` extension. The migration adds it, but if the database user isn't allowed to, turn it
+on in the Fly dashboard first.
+
+To allow supporting files, set `VOYAGE_API_KEY` as a secret and `EMBEDDINGS_MODE` to `voyage`. Before using real client
+data, opt out of training in Voyage's dashboard: until then they may keep and train on what we send.
 
 To send real email, verify a domain with Resend and set `EMAIL_FROM`, `EMAIL_ALLOWLIST`, `EMAIL_MODE=resend`,
 `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`. Point the Resend webhook at

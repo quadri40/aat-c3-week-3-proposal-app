@@ -56,6 +56,8 @@ export interface FailureDetail {
 /** What the server says this user may do right now. */
 export type Action =
   | "edit_details"
+  | "extract"
+  | "edit_files"
   | "generate"
   | "edit_sections"
   | "submit"
@@ -64,6 +66,32 @@ export type Action =
   | "send"
   | "resolve"
   | "revise";
+
+export interface SourceFile {
+  id: string;
+  name: string;
+  size: number;
+  state: "PROCESSING" | "READY" | "FAILED";
+  note: string | null;
+  /** Usable, but only found by shared words until its vectors are made. */
+  words_only: boolean;
+  created_at: string;
+}
+
+export interface FileList {
+  items: SourceFile[];
+  enabled: boolean;
+  limit: number;
+  /** Too much text to give the AI whole, so it gets the parts that match the form. */
+  searched: boolean;
+}
+
+/** What came from the call notes and still needs a look. */
+export interface Extraction {
+  filled: (keyof Intake)[];
+  conflicts: { field: keyof Intake; suggested: string }[];
+  questions: string[];
+}
 
 export interface Submission {
   id: string;
@@ -120,6 +148,7 @@ export interface Proposal {
   version: number;
   intake: Intake;
   failure: FailureDetail | null;
+  extraction: Extraction | null;
   content: {
     number: number;
     sections: Section[];
@@ -129,6 +158,8 @@ export interface Proposal {
     used_fallback: boolean;
     created_at: string;
     may_be_outdated: boolean;
+    sources: { name: string; library: boolean }[];
+    search_limited: boolean;
   } | null;
   owner_name: string;
   revision: number;
@@ -190,12 +221,23 @@ function offline(): ApiError {
   });
 }
 
-async function send(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<Response> {
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+
+async function send(method: Method, path: string, body?: unknown): Promise<Response> {
+  const upload = body instanceof File;
+  const headers: Record<string, string> = { "X-Requested-With": "proposal-app" };
+  if (upload) {
+    headers["Content-Type"] = "application/octet-stream";
+    // Headers can't hold every letter, and an address would end up in logs.
+    headers["X-File-Name"] = encodeURIComponent(body.name.toWellFormed());
+  } else {
+    headers["Content-Type"] = "application/json";
+  }
   try {
     return await fetch(`/api${path}`, {
       method,
-      headers: { "Content-Type": "application/json", "X-Requested-With": "proposal-app" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers,
+      body: body === undefined ? undefined : upload ? body : JSON.stringify(body),
     });
   } catch {
     throw offline();
@@ -213,7 +255,7 @@ function failed(response: Response, data: unknown): ApiError {
   });
 }
 
-async function request<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const response = await send(method, path, body);
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);
@@ -231,8 +273,23 @@ async function file(path: string): Promise<Blob> {
   throw failed(response, await response.json().catch(() => null));
 }
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+async function upload(path: string, chosen: File): Promise<FileList> {
+  if (chosen.size > MAX_FILE_BYTES) throw new Error("Files can be up to 10 MB.");
+  return request<FileList>("POST", path, chosen);
+}
+
 export const api = {
   file,
+  upload,
+  files: (path: string) => request<FileList>("GET", path),
+  removeFile: (path: string, id: string) => request<FileList>("DELETE", `${path}/${id}`),
+  callNotes: (id: string) => request<{ notes: string }>("GET", `/proposals/${id}/call-notes`),
+  extract: (id: string, version: number, notes: string) =>
+    request<Proposal>("POST", `/proposals/${id}/extract`, { version, notes }),
+  settleConflict: (id: string, version: number, field: string, use: "form" | "notes") =>
+    request<Proposal>("POST", `/proposals/${id}/conflicts/${field}`, { version, use }),
   me: () => request<User>("GET", "/auth/me"),
   login: (email: string, password: string) => request<User>("POST", "/auth/login", { email, password }),
   logout: () => request<void>("POST", "/auth/logout"),
@@ -279,5 +336,7 @@ export const keys = {
   proposal: (id: string) => ["proposal", id] as const,
   history: (id: string) => ["history", id] as const,
   accesses: (id: string) => ["accesses", id] as const,
+  files: (path: string) => ["files", path] as const,
+  callNotes: (id: string) => ["call-notes", id] as const,
   submission: (id: string) => ["submission", id] as const,
 };
