@@ -260,6 +260,11 @@ def history(db: Session, user: User, proposal_id: uuid.UUID) -> list[dict]:
         .order_by(AuditEntry.id.desc())
         .limit(200)
     ).all()
+    moves = {entry.id: entry.details for entry, _ in rows if entry.event == "proposal.transferred"}
+    people = {uuid.UUID(who) for move in moves.values() for who in (move["from"], move["to"])}
+    names = {
+        str(who): name for who, name in db.execute(select(User.id, User.name).where(User.id.in_(people)))
+    }
     return [
         {
             "id": entry.id,
@@ -269,6 +274,8 @@ def history(db: Session, user: User, proposal_id: uuid.UUID) -> list[dict]:
             "from_status": entry.from_status,
             "to_status": entry.to_status,
             "correlation_id": entry.correlation_id,
+            "moved_from": names.get(moves[entry.id]["from"]) if entry.id in moves else None,
+            "moved_to": names.get(moves[entry.id]["to"]) if entry.id in moves else None,
         }
         for entry, name in rows
     ]

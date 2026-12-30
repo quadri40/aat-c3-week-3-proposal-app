@@ -113,7 +113,7 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
         # Only salespeople can open their proposals, so these would be out of everybody's reach.
         raise _problem(
             "HAS_PROPOSALS",
-            "This person has proposals, so they must stay a salesperson. You can add other roles.",
+            "This person has proposals, so they must stay a salesperson until a manager moves them all.",
         )
     if changed:
         for name in changed:

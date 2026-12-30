@@ -47,7 +47,8 @@ This is how the app works today. Section 12 holds the agreed replacement, which 
 - While the owner is working on a proposal, Managers see only the client, owner, status and history. If it was sent back, Managers and the approver who decided can still read that version, but not the rework.
 - One person can hold any mix of roles. Someone with proposals can gain roles, but must stay a salesperson.
 - Seeing a proposal as an approver never allows changing it, or opening its notes and files. Only its owner can.
-- Nobody can approve their own proposal, whatever their roles. The server enforces this.
+- Nobody can approve a proposal if they have owned it or submitted any revision of it, whatever their roles. The server enforces this. If that leaves no active approver, submitting still works, the salesperson sees a warning, and Managers get an email and an alert on their home page.
+- A Manager can move a proposal to another active salesperson. All its revisions move together, and client links and a waiting approval request carry on. Managers can also turn off any client link.
 - Approvers are alerted by email. Approval does not send; the owning salesperson presses Send.
 
 ## 4. Proposal lifecycle
@@ -210,7 +211,7 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 ## 12. Roles and access policy (agreed 2026-12-30)
 
-**Built so far:** the client contact address, several roles per person, and the Manager role with its two-person grants. Managers can't yet transfer proposals, revoke links or see sales numbers. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
+**Built so far:** the client contact address, several roles per person, the Manager role with its two-person grants, and transfers. Managers can't yet see sales numbers or the full audit log. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
 
 **Roles**
 

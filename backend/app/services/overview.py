@@ -25,6 +25,7 @@ from app.schemas import (
     SalesNumbers,
 )
 from app.services.access import decided_version, owns, reads_all, visible
+from app.services.involvement import family_id, involved, without_approver
 from app.services.present import outline
 from app.services.tracking import NEEDS_ATTENTION
 
@@ -173,6 +174,7 @@ REASONS = (
     "delivery_failed",
     "delivery_uncertain",
     "bounced",
+    "no_approver",
     "changes_requested",
     "generation_failed",
     "notes_failed",
@@ -287,7 +289,16 @@ def dashboard(db: Session, user: User) -> DashboardOut:
             if (reason := _sales_reason(row, row.proposal.id in latest, now.date()))
         ]
         result.sales = _sales_numbers(own, sent, now.date())
+    pending = [row for row in rows if row.proposal.status == Status.PENDING_APPROVAL and row.submission]
+    if Role.MANAGER in user.roles:
+        stuck = without_approver(db, (row.proposal for row in pending))
+        result.attention += [
+            _item(row, "no_approver", row.submission.created_at)
+            for row in pending
+            if row.proposal.id in stuck
+        ]
     if Role.APPROVER in user.roles:
+        parts = involved(db, (family_id(row.proposal) for row in pending))
         waiting = [
             _item(
                 r,
@@ -296,10 +307,8 @@ def dashboard(db: Session, user: User) -> DashboardOut:
                 else "approval_waiting",
                 r.submission.created_at,
             )
-            for r in rows
-            if r.proposal.status == Status.PENDING_APPROVAL
-            and r.submission
-            and user.id not in (r.proposal.owner_id, r.submission.submitted_by)
+            for r in pending
+            if user.id not in parts[family_id(r.proposal)]
         ]
         decided = db.execute(
             select(Submission.created_at, Submission.decided_at).where(Submission.decided_at.is_not(None))

@@ -158,7 +158,7 @@ def resolve_delivery(proposal_id: UUID, body: ResolveIn, user: CurrentUser, db: 
 @router.post("/{proposal_id}/deliveries/{delivery_id}/revoke-link")
 def revoke_link(
     proposal_id: UUID, delivery_id: UUID, body: VersionIn, user: CurrentUser, db: Db
-) -> ProposalOut:
+) -> ProposalOut | ProposalOutline:
     return delivery.revoke_link(db, user, proposal_id, body.version, delivery_id)
 
 

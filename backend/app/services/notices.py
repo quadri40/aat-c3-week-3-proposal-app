@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.errors import AppError
 from app.models import Job, Proposal, Role, User
 from app.services import jobs
+from app.services.involvement import eligible_approvers
 
 log = logging.getLogger(__name__)
 
@@ -23,6 +24,9 @@ SUBJECTS = {
     "failed": "Your proposal wasn't sent",
     "uncertain": "Check whether your proposal arrived",
     "bounced": "Your proposal email didn't reach the client",
+    "given": "A manager moved a proposal to you",
+    "taken": "A manager moved one of your proposals to someone else",
+    "no_approver": "A proposal is waiting, and nobody can approve it",
     "role_requested": "A role is waiting for a manager to confirm",
     "role_confirmed": "A role you asked for was confirmed",
     "role_declined": "A role you asked for was declined",
@@ -36,15 +40,18 @@ def _about_proposal(db: Session, job: Job) -> tuple[list[User], str]:
     about = job.payload["about"]
     if proposal is None:
         return [], ""
+    page = f"/proposals/{job.proposal_id}"
     if about == "submitted":
-        people = db.scalars(
-            select(User).where(User.with_role(Role.APPROVER), User.is_active, User.id != proposal.owner_id)
-        ).all()
+        people = eligible_approvers(db, proposal)
+    elif about == "no_approver":
+        people = db.scalars(select(User).where(User.with_role(Role.MANAGER), User.is_active))
     else:
-        owner = db.get_one(User, proposal.owner_id)
-        people = [owner] if owner.is_active else []
+        person = db.get_one(User, uuid.UUID(job.payload.get("to") or str(proposal.owner_id)))
+        people = [person] if person.is_active else []
+        if about == "taken":  # They can't open it any more.
+            page = "/"
     # No client details: the reader signs in to see them.
-    return list(people), f"{SUBJECTS[about]}:\n{_link(f'/proposals/{job.proposal_id}')}"
+    return list(people), f"{SUBJECTS[about]}:\n{_link(page)}"
 
 
 def _about_role(db: Session, job: Job) -> tuple[list[User], str]:

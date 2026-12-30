@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { TransferPanel } from "@/components/manager/transfer-panel";
 import { useUser } from "@/components/signed-in";
 import { FailureNotice } from "@/components/ui/notice";
 import { api, keys } from "@/lib/api";
@@ -26,6 +27,16 @@ export function SavedProposal({ id }: { id: string }) {
     );
   }
   if (!proposal.data) return <p className="text-muted">Loading…</p>;
-  if (proposal.data.outline) return <OutlineView proposal={proposal.data} withHistory={user.roles.includes("MANAGER")} />;
-  return <ProposalEditor id={id} />;
+  const manages = user.roles.includes("MANAGER");
+  return (
+    <>
+      {proposal.data.outline ? (
+        <OutlineView proposal={proposal.data} withHistory={manages} />
+      ) : (
+        // Starts afresh when a manager moves it to or from themselves.
+        <ProposalEditor key={String(proposal.data.own)} id={id} />
+      )}
+      {manages && <TransferPanel proposal={proposal.data} />}
+    </>
+  );
 }

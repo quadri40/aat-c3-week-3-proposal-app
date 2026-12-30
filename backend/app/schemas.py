@@ -336,6 +336,8 @@ class SubmissionOut(BaseModel):
     recipient_email: str
     # Where the client's replies go. None when submitted before this was a business setting.
     contact_email: str | None
+    # Not always the owner: the proposal may have moved to someone else since.
+    submitted_by: str
     submitted_at: datetime
     decided_by: str | None
     decided_at: datetime | None
@@ -405,6 +407,8 @@ class ProposalOut(BaseModel):
     revision: int
     # What this user may do right now. The server checks again on every request.
     actions: list[str]
+    # For the owner and managers: no active approver is free of any part in this proposal.
+    no_approver: bool
     blockers: list[str]
     # Who confirmed each part the AI suggested. Gone as soon as that text changes.
     checks: dict[str, CheckOut]
@@ -478,6 +482,9 @@ class AuditOut(BaseModel):
     from_status: str | None
     to_status: str | None
     correlation_id: str
+    # Only on a move to another salesperson.
+    moved_from: str | None
+    moved_to: str | None
 
 
 class ModelChoice(BaseModel):
@@ -556,6 +563,18 @@ class RoleRequestOut(BaseModel):
     expires_at: datetime
     # Not for a role they asked for, or their own.
     can_decide: bool
+
+
+class NewOwner(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    email: str
+
+
+class TransferIn(BaseModel):
+    version: int
+    to: UUID
 
 
 class RoleDecision(BaseModel):

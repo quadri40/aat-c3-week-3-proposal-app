@@ -102,7 +102,8 @@ export type Action =
   | "send"
   | "resolve"
   | "revise"
-  | "record_outcome";
+  | "record_outcome"
+  | "revoke_link";
 
 export interface SourceFile {
   id: string;
@@ -138,6 +139,8 @@ export interface Submission {
   recipient_email: string;
   /** Where the client's replies go. Empty on ones submitted before this was a business setting. */
   contact_email: string | null;
+  /** Not always the owner: the proposal may have moved since. */
+  submitted_by: string;
   submitted_at: string;
   decided_by: string | null;
   decided_at: string | null;
@@ -224,6 +227,8 @@ export interface Proposal {
   own: boolean;
   revision: number;
   actions: Action[];
+  /** For the owner and managers: nobody who could approve this is free of a part in it. */
+  no_approver: boolean;
   blockers: string[];
   /** Who confirmed each part the AI suggested. */
   checks: Record<string, { name: string; at: string }>;
@@ -284,6 +289,8 @@ export interface HistoryEntry {
   from_status: Status | null;
   to_status: Status | null;
   correlation_id: string;
+  moved_from: string | null;
+  moved_to: string | null;
 }
 
 export interface ModelChoice {
@@ -482,7 +489,11 @@ export const api = {
   resolveDelivery: (id: string, version: number, outcome: "sent" | "resend") =>
     request<Proposal>("POST", `/proposals/${id}/resolve-delivery`, { version, outcome }),
   revokeLink: (id: string, version: number, deliveryId: string) =>
-    request<Proposal>("POST", `/proposals/${id}/deliveries/${deliveryId}/revoke-link`, { version }),
+    request<Proposal | ProposalOutline>("POST", `/proposals/${id}/deliveries/${deliveryId}/revoke-link`, { version }),
+  newOwners: (id: string) =>
+    request<Pick<Person, "id" | "name" | "email">[]>("GET", `/manager/proposals/${id}/new-owners`),
+  transfer: (id: string, version: number, to: string) =>
+    request<Proposal | ProposalOutline>("POST", `/manager/proposals/${id}/transfer`, { version, to }),
   revise: (id: string, version: number) => request<Proposal>("POST", `/proposals/${id}/revise`, { version }),
   accesses: (id: string) => request<LinkAccess[]>("GET", `/proposals/${id}/accesses`),
   submission: (id: string, submissionId: string) =>
@@ -509,7 +520,10 @@ export const keys = {
   proposals: ["proposals"] as const,
   proposalList: (view: ListView, words: string, offset: number) => ["proposals", "list", view, words, offset] as const,
   dashboard: ["proposals", "dashboard"] as const,
+  /** The start of every single proposal's key. */
+  anyProposal: ["proposal"] as const,
   proposal: (id: string) => ["proposal", id] as const,
+  newOwners: (id: string, owner: string) => ["new-owners", id, owner] as const,
   history: (id: string) => ["history", id] as const,
   accesses: (id: string) => ["accesses", id] as const,
   files: (path: string) => ["files", path] as const,

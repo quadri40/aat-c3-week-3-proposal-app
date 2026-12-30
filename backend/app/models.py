@@ -220,6 +220,19 @@ class Proposal(Base):
     updated_at: Mapped[datetime] = _now()
 
 
+class ProposalTransfer(Base):
+    """Each move to another salesperson. It keeps past owners from approving what was once theirs."""
+
+    __tablename__ = "proposal_transfers"
+    id: Mapped[uuid.UUID] = _uuid()
+    # The first proposal in the family. All its revisions moved together.
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposals.id", ondelete="CASCADE"), index=True)
+    from_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    to_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    moved_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _now()
+
+
 class ProposalContent(Base):
     """An immutable snapshot of the proposal text. Every change adds a new row."""
 

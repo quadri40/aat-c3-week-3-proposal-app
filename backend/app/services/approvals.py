@@ -17,6 +17,7 @@ from app.services.access import (
     lock_readable,
     wrong_state,
 )
+from app.services.involvement import had_a_part, without_approver
 from app.services.present import saved
 
 
@@ -110,7 +111,9 @@ def submit(
             "template_version": submission.template_version,
         },
     )
-    jobs.enqueue(db, jobs.NOTIFY, proposal_id, user.id, {"about": "submitted"})
+    db.flush()
+    stuck = without_approver(db, [proposal])
+    jobs.enqueue(db, jobs.NOTIFY, proposal_id, user.id, {"about": "no_approver" if stuck else "submitted"})
     return saved(db, user, proposal)
 
 
@@ -149,10 +152,10 @@ def decide(
         or submission.id != body.submission_id
     ):
         raise wrong_state(proposal, "This request is no longer waiting for a decision.")
-    if user.id in (proposal.owner_id, submission.submitted_by):
+    if had_a_part(db, user, proposal):
         raise AppError(
             "SELF_APPROVAL",
-            "You can't decide on your own proposal. Ask another approver.",
+            "You can't decide on a proposal you wrote or submitted. Ask another approver.",
             status=403,
             stage="approval",
             proposal_id=str(proposal_id),

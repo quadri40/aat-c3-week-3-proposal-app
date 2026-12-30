@@ -38,7 +38,7 @@ export function Home() {
           </Link>
         )}
       </div>
-      {(sells || user.roles.includes("APPROVER")) && <Overview showOwner={reviews} />}
+      <Overview showOwner={reviews} />
       <ProposalList showOwner={reviews} />
     </>
   );

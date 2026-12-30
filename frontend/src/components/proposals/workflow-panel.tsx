@@ -62,6 +62,9 @@ function SubmitPanel({ proposal, unsaved }: { proposal: Proposal; unsaved: boole
           The details changed after this was written. I&apos;ve checked that the text still matches.
         </label>
       )}
+      {proposal.no_approver && !blocked && (
+        <NoApprover>You can still submit it. Managers will be told, so they can arrange another approver.</NoApprover>
+      )}
       {action.error && <FailureNotice title="It wasn't submitted" error={action.error} />}
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -73,6 +76,14 @@ function SubmitPanel({ proposal, unsaved }: { proposal: Proposal; unsaved: boole
         {unsaved && <span className="text-sm text-muted">Save your changes in the Details tab first.</span>}
       </div>
     </section>
+  );
+}
+
+function NoApprover({ children }: { children: string }) {
+  return (
+    <Notice tone="warn" title="Nobody can approve this right now">
+      <p>Every active approver has owned or submitted it, or there are none. {children}</p>
+    </Notice>
   );
 }
 
@@ -94,7 +105,7 @@ function PendingPanel({ proposal, submission }: { proposal: Proposal; submission
   return (
     <section aria-label="Approval" className="space-y-4 rounded-md border border-line bg-surface px-5 py-4">
       <p>
-          Submitted {deciding && `by ${proposal.owner_name} `}on {formatTime(submission.submitted_at)}, for{" "}
+          Submitted {(deciding || submission.submitted_by !== proposal.owner_name) && `by ${submission.submitted_by} `}on {formatTime(submission.submitted_at)}, for{" "}
           <span className="wrap-anywhere">{submission.recipient_email}</span>
           {submission.valid_until && `. The offer is open until ${formatDate(submission.valid_until)}.`}
       </p>
@@ -103,6 +114,7 @@ function PendingPanel({ proposal, submission }: { proposal: Proposal; submission
           The client&apos;s replies go to <span className="wrap-anywhere">{submission.contact_email}</span>.
         </p>
       )}
+      {proposal.no_approver && <NoApprover>It waits until a manager arranges another approver.</NoApprover>}
       {deciding && (
         <>
           <p className="text-sm text-muted">

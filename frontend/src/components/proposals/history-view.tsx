@@ -21,7 +21,9 @@ export function HistoryView({ id, version }: { id: string; version: number }) {
       {history.data.map((entry) => (
         <li key={entry.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-4 py-3 text-sm">
           <span>
-            <span className="font-medium">{eventLabel(entry.event)}</span>
+            <span className="font-medium">
+              {entry.moved_to ? `Moved from ${entry.moved_from} to ${entry.moved_to}` : eventLabel(entry.event)}
+            </span>
             {entry.actor_name && <span className="text-muted">, {entry.actor_name}</span>}
           </span>
           <time dateTime={entry.at} className="text-muted">

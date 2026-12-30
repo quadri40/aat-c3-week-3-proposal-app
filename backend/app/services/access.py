@@ -114,6 +114,22 @@ def lock_readable(db: Session, user: User, proposal_id: uuid.UUID, version: int)
     return _locked(db, select(Proposal).where(_readable(user), Proposal.id == proposal_id), version)
 
 
+def lock_any(db: Session, manager: User, proposal_id: uuid.UUID, version: int) -> Proposal:
+    """For the few things a manager may do to somebody else's."""
+    if Role.MANAGER not in manager.roles:
+        raise not_found()
+    return _locked(db, select(Proposal).where(Proposal.id == proposal_id), version)
+
+
+def lock_family(db: Session, proposal: Proposal) -> list[Proposal]:
+    """Every revision. The first is always locked before the rest, so two callers can't block each other."""
+    root_id = proposal.revision_of or proposal.id
+    db.scalar(select(Proposal.id).where(Proposal.id == root_id).with_for_update())
+    family = select(Proposal).where((Proposal.id == root_id) | (Proposal.revision_of == root_id))
+    query = family.order_by(Proposal.revision, Proposal.id).with_for_update()
+    return list(db.scalars(query.execution_options(populate_existing=True)))
+
+
 def lock_for_worker(db: Session, proposal_id: uuid.UUID) -> Proposal | None:
     return db.scalar(
         select(Proposal)

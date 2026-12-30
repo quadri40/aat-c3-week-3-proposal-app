@@ -49,6 +49,7 @@ export const REASON: Record<string, { label: string; tone: Tone }> = {
   delivery_failed: { label: "The email wasn't sent", tone: "danger" },
   delivery_uncertain: { label: "Check whether the client got it", tone: "danger" },
   bounced: { label: "The email didn't reach the client", tone: "danger" },
+  no_approver: { label: "Nobody can approve this", tone: "danger" },
   changes_requested: { label: "The approver asked for changes", tone: "warn" },
   generation_failed: { label: "The draft wasn't generated", tone: "warn" },
   notes_failed: { label: "The call notes weren't read", tone: "warn" },
@@ -69,6 +70,7 @@ export const OPTIONAL_SECTIONS = ["success_measures"];
 const EVENTS: Record<string, string> = {
   "proposal.created": "Proposal created",
   "proposal.received": "Created from a call transcript",
+  "proposal.transferred": "Moved to another salesperson",
   "proposal.details_changed": "Details changed",
   "file.added": "File added",
   "file.removed": "File removed",

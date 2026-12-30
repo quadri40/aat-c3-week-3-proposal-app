@@ -2,13 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FailureNotice, Notice } from "@/components/ui/notice";
-import { api, keys, type Delivery, type Proposal, type Submission } from "@/lib/api";
+import { api, keys, type Delivery, type Proposal, type ProposalOutline, type Submission } from "@/lib/api";
 import { accessLabel, DELIVERY_PROBLEMS, deliveryLabel, formatDate, formatTime } from "@/lib/labels";
 import { useProposalAction } from "./use-proposal-action";
 
 export function DeliveryPanel({ proposal, submission }: { proposal: Proposal; submission: Submission }) {
   const router = useRouter();
-  const action = useProposalAction((result) => {
+  const action = useProposalAction<Proposal | ProposalOutline>((result) => {
     if (result.id !== proposal.id) router.push(`/proposals/${result.id}`);
   });
   const { id, version, status, failure } = proposal;
@@ -118,8 +118,7 @@ function ClientLinks({ proposal, busy, onRevoke }: ClientLinksProps) {
     queryFn: () => api.accesses(proposal.id),
     refetchOnMount: "always",
   });
-  // Only the owner may turn a link off, and only the owner ever has one of these actions.
-  const owner = proposal.actions.length > 0;
+  const canRevoke = proposal.actions.includes("revoke_link");
   const live = proposal.deliveries.filter((delivery) => delivery.state !== "FAILED");
   return (
     <div className="space-y-3 border-t border-line pt-4 text-sm">
@@ -133,7 +132,7 @@ function ClientLinks({ proposal, busy, onRevoke }: ClientLinksProps) {
                 ? `Turned off ${formatTime(delivery.link_revoked_at)}`
                 : `Expired ${formatDate(delivery.link_expires_at)}`}
           </p>
-          {delivery.link_active && owner && (
+          {delivery.link_active && canRevoke && (
             <Button
               variant="quiet"
               disabled={busy}

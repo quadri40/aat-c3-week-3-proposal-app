@@ -17,14 +17,25 @@ from app.models import (
     Proposal,
     ProposalContent,
     ProposalMask,
+    Role,
     Status,
     Submission,
     SubmissionState,
     User,
 )
-from app.schemas import ProposalOut
+from app.schemas import ProposalOut, ProposalOutline
 from app.services import files, jobs
-from app.services.access import latest_content, latest_submission, lock_for_worker, lock_own, wrong_state
+from app.services.access import (
+    get_own,
+    latest_content,
+    latest_submission,
+    lock_any,
+    lock_family,
+    lock_for_worker,
+    lock_own,
+    wrong_state,
+)
+from app.services.involvement import family_id
 from app.services.present import saved
 
 log = logging.getLogger(__name__)
@@ -266,8 +277,10 @@ def delivery_failed(db: Session, job: Job, error: AppError) -> None:
 
 def revoke_link(
     db: Session, user: User, proposal_id: uuid.UUID, version: int, delivery_id: uuid.UUID
-) -> ProposalOut:
-    proposal = lock_own(db, user, proposal_id, version)
+) -> ProposalOut | ProposalOutline:
+    """The owner, or any manager."""
+    lock = lock_any if Role.MANAGER in user.roles else lock_own
+    proposal = lock(db, user, proposal_id, version)
     delivery = db.get(Delivery, delivery_id)
     if delivery is None or delivery.proposal_id != proposal.id:
         raise not_found()
@@ -286,24 +299,21 @@ def revoke_link(
 
 def revise(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> ProposalOut:
     """A sent proposal never changes. This starts a new one from the same text."""
-    sent = lock_own(db, user, proposal_id, version)
+    family = lock_family(db, get_own(db, user, proposal_id))
+    sent = lock_own(db, user, proposal_id, version)  # Again, in case it moved to someone else meanwhile.
     latest = latest_content(db, proposal_id)
     if sent.status != Status.SENT or latest is None:
         raise wrong_state(sent, "Only a sent proposal can be revised.")
-    root_id = sent.revision_of or sent.id
-    db.scalar(select(Proposal.id).where(Proposal.id == root_id).with_for_update())
-    family = (Proposal.id == root_id) | (Proposal.revision_of == root_id)
-    started = db.scalar(select(Proposal).where(family, Proposal.status != Status.SENT).limit(1))
+    started = next((p for p in family if p.status != Status.SENT), None)
     if started:  # Pressing the button twice opens the same revision.
         return saved(db, user, started)
-    number = db.scalar(select(func.max(Proposal.revision)).where(family)) or 1
     new = Proposal(
         id=uuid.uuid4(),
         owner_id=sent.owner_id,
         status=Status.IN_REVIEW,
         intake=sent.intake,
-        revision_of=root_id,
-        revision=number + 1,
+        revision_of=family_id(sent),
+        revision=max(p.revision for p in family) + 1,
     )
     db.add(new)
     db.flush()

@@ -1,5 +1,6 @@
 """Turns a proposal into what one particular user sees."""
 
+import uuid
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 
@@ -22,6 +23,7 @@ from app.schemas import (
 )
 from app.services import files
 from app.services.access import decided_version, latest_content, latest_submission, owns, reads_all
+from app.services.involvement import had_a_part, without_approver
 
 
 def link_active(delivery: Delivery) -> bool:
@@ -32,12 +34,19 @@ def link_active(delivery: Delivery) -> bool:
     )
 
 
-def actions(user: User, proposal: Proposal, submission: Submission | None) -> list[str]:
+# A link from an attempt that may have arrived still works after a later attempt failed.
+LINKS_EXIST = (Status.DELIVERING, Status.DELIVERY_FAILED, Status.DELIVERY_UNCERTAIN, Status.SENT)
+
+
+def actions(db: Session, user: User, proposal: Proposal) -> list[str]:
     status = Status(proposal.status)
     if not owns(user, proposal):
-        involved = submission and user.id in (proposal.owner_id, submission.submitted_by)
-        can_decide = Role.APPROVER in user.roles and status == Status.PENDING_APPROVAL and not involved
-        return ["decide"] if can_decide else []
+        waiting = Role.APPROVER in user.roles and status == Status.PENDING_APPROVAL
+        others = {
+            "decide": waiting and not had_a_part(db, user, proposal),
+            "revoke_link": Role.MANAGER in user.roles and status in LINKS_EXIST,
+        }
+        return [name for name, allowed in others.items() if allowed]
     rules = {
         "edit_details": status in lifecycle.DETAILS_EDITABLE,
         "extract": Status.EXTRACTING in lifecycle.ALLOWED[status],
@@ -50,8 +59,16 @@ def actions(user: User, proposal: Proposal, submission: Submission | None) -> li
         "resolve": status == Status.DELIVERY_UNCERTAIN,
         "revise": status == Status.SENT,
         "record_outcome": status == Status.SENT,
+        "revoke_link": status in LINKS_EXIST,
     }
     return [name for name, allowed in rules.items() if allowed]
+
+
+def _names(db: Session, proposal: Proposal, submission: Submission | None) -> dict[uuid.UUID, str]:
+    people = [proposal.owner_id]
+    if submission:
+        people += [submission.submitted_by, submission.decided_by]
+    return dict(db.execute(select(User.id, User.name).where(User.id.in_(p for p in people if p))).all())
 
 
 def _submission(submission: Submission, names: dict) -> SubmissionOut:
@@ -60,6 +77,7 @@ def _submission(submission: Submission, names: dict) -> SubmissionOut:
         state=submission.state,
         recipient_email=submission.recipient_email,
         contact_email=submission.contact_email,
+        submitted_by=names[submission.submitted_by],
         submitted_at=submission.created_at,
         decided_by=names.get(submission.decided_by) if submission.decided_by else None,
         decided_at=submission.decided_at,
@@ -91,8 +109,7 @@ def outline(user: User, proposal: Proposal, version: Submission | None) -> Outli
 def _outline(db: Session, user: User, proposal: Proposal) -> ProposalOutline:
     version = decided_version(db, user, proposal)
     known = outline(user, proposal, version)
-    people = [proposal.owner_id, version.decided_by if version else None]
-    names = dict(db.execute(select(User.id, User.name).where(User.id.in_(p for p in people if p))).all())
+    names = _names(db, proposal, version)
     return ProposalOutline(
         id=proposal.id,
         # Counting an approver's changes would tell them how the work is going.
@@ -116,8 +133,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut | Propos
         .where(Delivery.proposal_id == proposal.id)
         .order_by(Delivery.created_at.desc())
     ).all()
-    people = [proposal.owner_id, submission.decided_by if submission else None]
-    names = dict(db.execute(select(User.id, User.name).where(User.id.in_(p for p in people if p))).all())
+    names = _names(db, proposal, submission)
     # A withdrawn or cancelled request is history, not something to act on.
     shown = submission if submission and submission.state not in _HIDDEN else None
     return ProposalOut(
@@ -144,7 +160,10 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut | Propos
         owner_name=names[proposal.owner_id],
         own=owns(user, proposal),
         revision=proposal.revision,
-        actions=actions(user, proposal, submission),
+        actions=actions(db, user, proposal),
+        no_approver=(owns(user, proposal) or Role.MANAGER in user.roles)
+        and proposal.status in (Status.IN_REVIEW, Status.PENDING_APPROVAL)
+        and bool(without_approver(db, [proposal])),
         blockers=content.blockers(latest.sections["items"], proposal.checks, get_settings().email_contact)
         if latest
         else [],
