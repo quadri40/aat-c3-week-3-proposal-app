@@ -112,6 +112,7 @@ def users(db):
         "sales": Role.SALESPERSON,
         "sales2": Role.SALESPERSON,
         "approver": Role.APPROVER,
+        "manager": Role.MANAGER,
         "admin": Role.ADMIN,
     }
     made = {

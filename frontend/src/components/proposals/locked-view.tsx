@@ -7,11 +7,20 @@ import { api, keys, type Proposal, type Submission } from "@/lib/api";
 import { ORIGIN } from "@/lib/labels";
 import { Credits } from "./credits";
 
+interface LockedViewProps {
+  id: string;
+  submission: Submission;
+  checks?: Proposal["checks"];
+  content?: Proposal["content"];
+  /** True once the salesperson has it back, so this isn't what the client will get. */
+  replaced?: boolean;
+}
+
 /** The version locked at submission, with notes on how each part was written. */
-export function LockedView({ proposal, submission }: { proposal: Proposal; submission: Submission }) {
+export function LockedView({ id, submission, checks = {}, content, replaced }: LockedViewProps) {
   const locked = useQuery({
     queryKey: keys.submission(submission.id),
-    queryFn: () => api.submission(proposal.id, submission.id),
+    queryFn: () => api.submission(id, submission.id),
     staleTime: Infinity,
   });
   if (locked.error) {
@@ -28,20 +37,24 @@ export function LockedView({ proposal, submission }: { proposal: Proposal; submi
     ...section,
     verbatim: section.origin === "entered",
     note: (
-      <span className={`text-sm ${section.origin === "ai_proposed" && !proposal.checks[section.key] ? "text-warn" : "text-muted"}`}>
+      <span className={`text-sm ${section.origin === "ai_proposed" && !checks[section.key] ? "text-warn" : "text-muted"}`}>
         {ORIGIN[section.origin]}
-        {proposal.checks[section.key] && `. Checked by ${proposal.checks[section.key].name}`}
+        {checks[section.key] && `. Checked by ${checks[section.key].name}`}
       </span>
     ),
   }));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted">The client sees exactly this text, but not the notes on who wrote each part.</p>
-        <PdfDownload path={api.submissionPdf(proposal.id, submission.id)} company={locked.data.company_name} />
+        <p className="text-sm text-muted">
+          {replaced
+            ? "The salesperson is changing this, so the client will get a newer version."
+            : "The client sees exactly this text, but not the notes on who wrote each part."}
+        </p>
+        <PdfDownload path={api.submissionPdf(id, submission.id)} company={locked.data.company_name} />
       </div>
       <ProposalDocument titleAs="h2" document={{ ...locked.data, sections }} />
-      {proposal.content && <Credits content={proposal.content} />}
+      {content && <Credits content={content} />}
     </div>
   );
 }

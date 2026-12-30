@@ -11,7 +11,7 @@ from app import content, pdf
 from app.errors import AppError, not_found
 from app.models import ProposalContent, Submission, User
 from app.schemas import fingerprint
-from app.services.access import get_visible
+from app.services.access import decided_version, get_visible, reads_all
 
 
 @dataclass(frozen=True)
@@ -51,8 +51,11 @@ def load(db: Session, submission: Submission) -> Document:
 
 
 def for_staff(db: Session, user: User, proposal_id: uuid.UUID, submission_id: uuid.UUID) -> Document:
-    get_visible(db, user, proposal_id)
-    submission = db.get(Submission, submission_id)
-    if submission is None or submission.proposal_id != proposal_id:
+    proposal = get_visible(db, user, proposal_id)
+    if reads_all(user, proposal):
+        submission = db.get(Submission, submission_id)
+    else:
+        submission = decided_version(db, user, proposal)
+    if submission is None or submission.id != submission_id or submission.proposal_id != proposal_id:
         raise not_found()
     return load(db, submission)

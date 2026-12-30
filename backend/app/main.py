@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException
 from app.config import get_settings
 from app.errors import AppError, correlation_id
 from app.logs import configure_logging
-from app.routes import admin, auth, files, proposals, public
+from app.routes import admin, auth, files, manager, proposals, public
 from app.routes.deps import Db
 
 configure_logging()
@@ -29,6 +29,7 @@ app.include_router(proposals.router)
 app.include_router(files.router)
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(manager.router)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # Webhooks carry a signature and no cookie, so the cross-site check doesn't apply.

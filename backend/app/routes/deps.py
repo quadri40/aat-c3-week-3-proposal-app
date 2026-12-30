@@ -33,6 +33,15 @@ def current_admin(user: CurrentUser) -> User:
 Admin = Annotated[User, Depends(current_admin)]
 
 
+def current_manager(user: CurrentUser) -> User:
+    if Role.MANAGER not in user.roles:
+        raise AppError("FORBIDDEN", "Only managers can do this.", status=403, stage="auth")
+    return user
+
+
+Manager = Annotated[User, Depends(current_manager)]
+
+
 def client_ip(request: Request) -> str:
     header = get_settings().client_ip_header
     if header and (value := request.headers.get(header)):

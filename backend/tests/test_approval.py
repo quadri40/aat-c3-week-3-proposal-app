@@ -248,7 +248,7 @@ def test_reject_needs_a_comment_and_returns_to_review(draft, sign_in):
     assert decide(approver, p, "reject", "Fix the scope").status_code == 200
     after = sales.get(url(p)).json()
     assert after["status"] == "IN_REVIEW" and after["submission"]["comment"] == "Fix the scope"
-    assert approver.get(url(p)).status_code == 404
+    assert approver.get(url(p)).json()["outline"] is True
 
 
 @pytest.mark.parametrize(("who", "status"), [("sales", 403), ("sales2", 403), ("admin", 403)])

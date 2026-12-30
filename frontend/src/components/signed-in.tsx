@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/notice";
-import { api, ApiError, keys, type User } from "@/lib/api";
+import { api, ApiError, keys, type Role, type User } from "@/lib/api";
 import { roleNames } from "@/lib/labels";
 
 const UserContext = createContext<User | null>(null);
@@ -16,10 +16,11 @@ export function useUser(): User {
   return user;
 }
 
-const ADMIN_PAGES = [
-  { href: "/library", label: "Company library" },
-  { href: "/ai-settings", label: "AI settings" },
-  { href: "/people", label: "People" },
+const PAGES: { href: string; label: string; role: Role }[] = [
+  { href: "/role-requests", label: "Role requests", role: "MANAGER" },
+  { href: "/library", label: "Company library", role: "ADMIN" },
+  { href: "/ai-settings", label: "AI settings", role: "ADMIN" },
+  { href: "/people", label: "People", role: "ADMIN" },
 ];
 
 export function SignedIn({ children }: { children: ReactNode }) {
@@ -57,6 +58,8 @@ export function SignedIn({ children }: { children: ReactNode }) {
     );
   }
   if (!me.data) return <p className="p-6 text-muted">Loading…</p>;
+  const { roles } = me.data;
+  const pages = PAGES.filter((page) => roles.includes(page.role));
 
   return (
     <UserContext value={me.data}>
@@ -66,9 +69,9 @@ export function SignedIn({ children }: { children: ReactNode }) {
             Koya Talent <span className="font-normal text-muted">Proposals</span>
           </Link>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            {me.data.roles.includes("ADMIN") && (
-              <nav aria-label="Admin" className="flex flex-wrap gap-x-4 gap-y-1">
-                {ADMIN_PAGES.map(({ href, label }) => (
+            {pages.length > 0 && (
+              <nav aria-label="Manage" className="flex flex-wrap gap-x-4 gap-y-1">
+                {pages.map(({ href, label }) => (
                   <Link key={href} href={href} className="text-brand underline-offset-4 hover:underline">
                     {label}
                   </Link>
@@ -76,7 +79,8 @@ export function SignedIn({ children }: { children: ReactNode }) {
               </nav>
             )}
             <span className="text-muted">
-              {me.data.name}, {roleNames(me.data.roles)}
+              {me.data.name}
+              {me.data.roles.length > 0 && `, ${roleNames(me.data.roles)}`}
             </span>
             <Button variant="quiet" onClick={signOut}>
               Sign out

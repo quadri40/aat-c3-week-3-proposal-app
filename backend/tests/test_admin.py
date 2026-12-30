@@ -164,9 +164,9 @@ def test_admins_cannot_lock_themselves_out(admin, users):
 
 
 def test_nobody_stops_being_a_salesperson_while_the_person_has_proposals(admin, sign_in, users):
-    body = {"name": "sales", "roles": ["APPROVER"], "is_active": True}
+    body = {"name": "sales", "roles": ["ADMIN"], "is_active": True}
     sign_in("sales").post("/api/proposals", json={"intake": INTAKE})
     r = admin.put(f"/api/admin/people/{users['sales'].id}", json=body)
     assert r.json()["error"]["code"] == "HAS_PROPOSALS"
     other = admin.put(f"/api/admin/people/{users['sales2'].id}", json=body | {"name": "sales2"})
-    assert other.json()["roles"] == ["APPROVER"]
+    assert other.json()["roles"] == ["ADMIN"]

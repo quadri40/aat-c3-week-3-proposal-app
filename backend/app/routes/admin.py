@@ -2,7 +2,6 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from app.models import User
 from app.routes.deps import Admin, Db
 from app.schemas import AiSettingsOut, ModelChoice, NewPassword, PersonIn, PersonOut, PersonUpdate
 from app.services import ai_settings, people
@@ -20,8 +19,8 @@ def change_model(task: str, body: ModelChoice, admin: Admin, db: Db) -> AiSettin
     return ai_settings.change(db, admin, task, body)
 
 
-@router.get("/people", response_model=list[PersonOut])
-def list_people(_: Admin, db: Db) -> list[User]:
+@router.get("/people")
+def list_people(_: Admin, db: Db) -> list[PersonOut]:
     return people.list_people(db)
 
 
@@ -30,8 +29,8 @@ def add_person(body: PersonIn, admin: Admin, db: Db) -> NewPassword:
     return people.add(db, admin, body)
 
 
-@router.put("/people/{person_id}", response_model=PersonOut)
-def update_person(person_id: UUID, body: PersonUpdate, admin: Admin, db: Db) -> User:
+@router.put("/people/{person_id}")
+def update_person(person_id: UUID, body: PersonUpdate, admin: Admin, db: Db) -> PersonOut:
     return people.update(db, admin, person_id, body)
 
 

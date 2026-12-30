@@ -7,14 +7,14 @@ from app import content, lifecycle, mail, pdf
 from app.config import get_settings
 from app.errors import AppError, stale_version
 from app.models import Proposal, Role, Status, Submission, SubmissionState, User
-from app.schemas import DecisionIn, ProposalOut
+from app.schemas import DecisionIn, ProposalOut, ProposalOutline
 from app.services import documents, jobs, proposals
 from app.services.access import (
     get_own,
     latest_content,
     latest_submission,
     lock_own,
-    lock_visible,
+    lock_readable,
     wrong_state,
 )
 from app.services.present import saved
@@ -136,10 +136,12 @@ def withdraw(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> P
     return saved(db, user, proposal)
 
 
-def decide(db: Session, user: User, proposal_id: uuid.UUID, body: DecisionIn) -> ProposalOut:
+def decide(
+    db: Session, user: User, proposal_id: uuid.UUID, body: DecisionIn
+) -> ProposalOut | ProposalOutline:
     if Role.APPROVER not in user.roles:
         raise AppError("FORBIDDEN", "Only approvers can do this.", status=403, stage="approval")
-    proposal = lock_visible(db, user, proposal_id, body.version)
+    proposal = lock_readable(db, user, proposal_id, body.version)
     submission = latest_submission(db, proposal_id)
     if (
         proposal.status != Status.PENDING_APPROVAL

@@ -37,10 +37,14 @@ This is how the app works today. Section 12 holds the agreed replacement, which 
 | --- | --- |
 | Salesperson | Create, edit, generate, submit, withdraw and send their own proposals |
 | Approver | Take any proposal from a shared queue, then approve or reject with a comment |
+| Manager | Read every submitted proposal, see who is working on what, and confirm new approvers and managers |
 | Admin | Manage users, model settings and the company library |
 
 - Accounts are seeded, or added by an Admin. There is no public signup. Reviewers get demo credentials.
 - An Admin sees a new password once and passes it on. Turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account.
+- An Admin asks for the Approver or Manager role, and a Manager who isn't involved confirms it within 7 days. The database insists on two different people. Taking a role away needs only an Admin.
+- The first Manager comes from a command run on the server, which is logged. The name it logs is only what was typed.
+- While the owner is working on a proposal, Managers see only the client, owner, status and history. If it was sent back, Managers and the approver who decided can still read that version, but not the rework.
 - One person can hold any mix of roles. Someone with proposals can gain roles, but must stay a salesperson.
 - Seeing a proposal as an approver never allows changing it, or opening its notes and files. Only its owner can.
 - Nobody can approve their own proposal, whatever their roles. The server enforces this.
@@ -206,7 +210,7 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 ## 12. Roles and access policy (agreed 2026-12-30)
 
-**Built so far:** the client contact address, and several roles per person. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
+**Built so far:** the client contact address, several roles per person, and the Manager role with its two-person grants. Managers can't yet transfer proposals, revoke links or see sales numbers. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
 
 **Roles**
 
@@ -284,3 +288,29 @@ One person can hold any combination of these.
 - [ ] Repository URL
 - [ ] Accounts and API keys for Anthropic, OpenAI, Voyage, Resend and Fly.io, set as secrets and never committed or pasted into chat
 - [ ] Testing evidence table and reflection sheet from the project page, if available
+
+## 14. Undo and restore (planned 2026-12-30, not built)
+
+Every edit, AI rewrite and regeneration already saves a full copy of the text that never changes. The app doesn't yet offer a way back to them. This comes after the Manager role work in section 12, because both touch the proposal screens.
+
+**What to build, in order**
+
+1. **Undo right after a change:** "Section rewritten. Undo" after an edit, a rewrite or a regeneration.
+2. **Restore one section:** "Earlier versions" on each section shows the older text, who or what wrote it, and when. The other sections stay as they are.
+3. **Restore a whole draft:** from the History tab, with a preview first.
+
+The first two share one restore action, so they are built together.
+
+**Rules**
+
+- Restoring copies the old text into a new version. Nothing is deleted, it is logged, and it can be undone too.
+- Prices and timeline are never restored. They always come from the current form.
+- Only the owner can restore, and only while the text can be edited. On an approved proposal it cancels the approval, so the app warns first.
+- An "I've checked this" tick counts only if it matches the restored text.
+
+**Not covered by restoring text**
+
+- Form details are overwritten in place, so undoing a saved change would need a history table. Start with "Discard unsaved changes".
+- A sent email can't be recalled. A 10-second delay with "Cancel" would catch mistakes, and revoking the link covers the rest.
+- Submitting already has "Take it back to edit".
+- Removing a file deletes its text. Ask for confirmation instead of keeping it for an undo.

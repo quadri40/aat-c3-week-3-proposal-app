@@ -9,9 +9,10 @@ from app.errors import AppError
 from app.llm import gateway
 from app.masking import Masker
 from app.models import AuditEntry, Job, Proposal, ProposalContent, ProposalMask, Role, Status, User
-from app.schemas import Intake, ProposalOut, ReadyIntake, fingerprint
+from app.schemas import Intake, ProposalOut, ProposalOutline, ReadyIntake, fingerprint
 from app.services import approvals, files, jobs, search
 from app.services.access import (
+    get_readable,
     get_visible,
     latest_content,
     lock_for_worker,
@@ -22,7 +23,7 @@ from app.services.access import (
 from app.services.present import present, saved
 
 
-def get(db: Session, user: User, proposal_id: uuid.UUID) -> ProposalOut:
+def get(db: Session, user: User, proposal_id: uuid.UUID) -> ProposalOut | ProposalOutline:
     return present(db, user, get_visible(db, user, proposal_id))
 
 
@@ -250,7 +251,8 @@ def generation_failed(db: Session, job: Job, error: AppError) -> None:
 
 
 def history(db: Session, user: User, proposal_id: uuid.UUID) -> list[dict]:
-    get_visible(db, user, proposal_id)
+    """Managers follow every proposal's. It holds no text, so drafts stay private."""
+    (get_visible if Role.MANAGER in user.roles else get_readable)(db, user, proposal_id)
     rows = db.execute(
         select(AuditEntry, User.name)
         .outerjoin(User, User.id == AuditEntry.actor_id)

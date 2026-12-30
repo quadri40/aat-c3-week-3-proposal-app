@@ -17,7 +17,7 @@ from app.errors import AppError
 from app.models import Delivery, DeliveryState, LinkAccess, Submission, User
 from app.services import delivery as deliveries
 from app.services import documents, jobs, webhooks
-from app.services.access import get_visible, lock_for_worker
+from app.services.access import get_readable, lock_for_worker
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ def _count_download(db: Session, delivery_id: uuid.UUID) -> None:
 
 
 def accesses(db: Session, user: User, proposal_id: uuid.UUID) -> list[LinkAccess]:
-    get_visible(db, user, proposal_id)
+    get_readable(db, user, proposal_id)
     return list(
         db.scalars(
             select(LinkAccess)

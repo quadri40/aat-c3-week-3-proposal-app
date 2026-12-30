@@ -1,4 +1,4 @@
-export type Role = "SALESPERSON" | "APPROVER" | "ADMIN";
+export type Role = "SALESPERSON" | "APPROVER" | "MANAGER" | "ADMIN";
 
 export interface User {
   id: string;
@@ -134,7 +134,7 @@ export interface Extraction {
 
 export interface Submission {
   id: string;
-  state: "PENDING" | "APPROVED" | "REJECTED";
+  state: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
   recipient_email: string;
   /** Where the client's replies go. Empty on ones submitted before this was a business setting. */
   contact_email: string | null;
@@ -184,7 +184,23 @@ export interface PublicProposal {
   expires_at: string;
 }
 
+/** What a manager or approver gets while the owner is working on it. */
+export interface ProposalOutline {
+  outline: true;
+  id: string;
+  status: Status;
+  version: number;
+  company_name: string;
+  client_name: string;
+  owner_name: string;
+  revision: number;
+  updated_at: string;
+  /** The version that was decided on before it went back to the owner. */
+  submission: Submission | null;
+}
+
 export interface Proposal {
+  outline: false;
   id: string;
   status: Status;
   version: number;
@@ -227,6 +243,8 @@ export interface ProposalPage {
     updated_at: string;
     owner_name: string;
     revision: number;
+    /** Still being worked on by someone else, so there is no price or end date here. */
+    outline: boolean;
     value: string | null;
     valid_until: string | null;
     outcome: Outcome | null;
@@ -301,6 +319,27 @@ export interface AiSettings {
 export interface Person extends User {
   is_active: boolean;
   created_at: string;
+  /** Roles a manager must confirm first, or declined lately. */
+  requests: {
+    role: Role;
+    state: "PENDING" | "DECLINED";
+    expires_at: string;
+    decided_by: string | null;
+    reason: string | null;
+  }[];
+}
+
+export interface RoleRequest {
+  id: string;
+  role: Role;
+  person_name: string;
+  person_email: string;
+  roles: Role[];
+  requested_by: string;
+  created_at: string;
+  expires_at: string;
+  /** Not for a role they asked for, or their own. */
+  can_decide: boolean;
 }
 
 /** The password can't be seen again after this. */
@@ -413,7 +452,7 @@ export const api = {
   proposals: (offset: number, view: ListView, words: string) =>
     request<ProposalPage>("GET", `/proposals?${new URLSearchParams({ offset: String(offset), view, q: words })}`),
   dashboard: () => request<Dashboard>("GET", "/proposals/dashboard"),
-  proposal: (id: string) => request<Proposal>("GET", `/proposals/${id}`),
+  proposal: (id: string) => request<Proposal | ProposalOutline>("GET", `/proposals/${id}`),
   history: (id: string) => request<HistoryEntry[]>("GET", `/proposals/${id}/history`),
   create: (intake: Intake) => request<Proposal>("POST", "/proposals", { intake }),
   saveIntake: (id: string, version: number, intake: Intake) =>
@@ -433,7 +472,7 @@ export const api = {
   withdraw: (id: string, version: number) =>
     request<Proposal>("POST", `/proposals/${id}/withdraw`, { version }),
   decide: (id: string, version: number, submissionId: string, decision: "approve" | "reject", comment: string) =>
-    request<Proposal>("POST", `/proposals/${id}/decision`, {
+    request<Proposal | ProposalOutline>("POST", `/proposals/${id}/decision`, {
       version,
       submission_id: submissionId,
       decision,
@@ -455,8 +494,11 @@ export const api = {
   people: () => request<Person[]>("GET", "/admin/people"),
   addPerson: (details: Pick<Person, "email" | "name" | "roles">) =>
     request<NewPassword>("POST", "/admin/people", details),
-  updatePerson: ({ id, name, roles, is_active }: Person) =>
+  updatePerson: ({ id, name, roles, is_active }: Pick<Person, "id" | "name" | "roles" | "is_active">) =>
     request<Person>("PUT", `/admin/people/${id}`, { name, roles, is_active }),
+  roleRequests: () => request<RoleRequest[]>("GET", "/manager/role-requests"),
+  decideRole: (id: string, decision: "confirm" | "decline", reason: string) =>
+    request<RoleRequest[]>("POST", `/manager/role-requests/${id}/decision`, { decision, reason }),
   resetPassword: (id: string) => request<NewPassword>("POST", `/admin/people/${id}/password`),
   clientPdf: (token: string) => `/public/proposals/${token}/pdf`,
 };
@@ -474,5 +516,6 @@ export const keys = {
   callNotes: (id: string) => ["call-notes", id] as const,
   aiSettings: ["ai-settings"] as const,
   people: ["people"] as const,
+  roleRequests: ["role-requests"] as const,
   submission: (id: string) => ["submission", id] as const,
 };

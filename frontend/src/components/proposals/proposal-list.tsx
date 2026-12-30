@@ -169,6 +169,7 @@ const CELL = "border-b border-line px-3 py-2.5 group-last:border-b-0 first:pl-4 
 function Row({ item, showOwner }: { item: ProposalPage["items"][number]; showOwner: boolean }) {
   const client = item.client_name || "No client name yet";
   const ends = item.valid_until && !item.outcome ? formatDay(item.valid_until) : null;
+  const noPrice = item.outline ? "–" : "No fixed price";
   return (
     // The link covers the whole row, so it can be clicked anywhere.
     <tr className="group relative hover:bg-canvas">
@@ -184,7 +185,7 @@ function Row({ item, showOwner }: { item: ProposalPage["items"][number]; showOwn
       <td className={`${CELL} hidden max-w-48 truncate md:table-cell`}>{client}</td>
       {showOwner && <td className={`${CELL} hidden max-w-40 truncate lg:table-cell`}>{item.owner_name}</td>}
       <td className={`${CELL} hidden whitespace-nowrap text-right tabular-nums sm:table-cell`}>
-        {item.value ?? <span className="text-muted">No fixed price</span>}
+        {item.value ?? <span className="text-muted">{noPrice}</span>}
       </td>
       <td className={`${CELL} hidden whitespace-nowrap tabular-nums md:table-cell`}>
         {ends ?? <span className="text-muted">–</span>}
@@ -192,7 +193,7 @@ function Row({ item, showOwner }: { item: ProposalPage["items"][number]; showOwn
       <td className={`${CELL} hidden whitespace-nowrap tabular-nums text-muted lg:table-cell`}>{formatDay(item.updated_at)}</td>
       <td className={`${CELL} whitespace-nowrap text-right sm:text-left`}>
         <StatusBadge status={item.status} outcome={item.outcome} />
-        <span className="mt-1 block tabular-nums text-muted sm:hidden">{item.value ?? "No fixed price"}</span>
+        <span className="mt-1 block tabular-nums text-muted sm:hidden">{item.value ?? noPrice}</span>
       </td>
     </tr>
   );

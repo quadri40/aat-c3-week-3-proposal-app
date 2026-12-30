@@ -1,9 +1,8 @@
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FailureNotice, Notice } from "@/components/ui/notice";
-import { api, type Proposal, type Submission } from "@/lib/api";
+import { api, type Proposal, type ProposalOutline, type Submission } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/labels";
 import { DeliveryPanel } from "./delivery-panel";
 import { OutcomePanel } from "./outcome-panel";
@@ -78,13 +77,10 @@ function SubmitPanel({ proposal, unsaved }: { proposal: Proposal; unsaved: boole
 }
 
 function PendingPanel({ proposal, submission }: { proposal: Proposal; submission: Submission }) {
-  const router = useRouter();
   const [comment, setComment] = useState("");
   const [needsComment, setNeedsComment] = useState(false);
-  // Once sent back, the proposal is private to the salesperson again.
-  const action = useProposalAction((result) => {
-    if (result.status === "IN_REVIEW" && proposal.actions.includes("decide")) router.push("/");
-  });
+  // Once sent back, the proposal is private to the salesperson again, and an approver gets its outline.
+  const action = useProposalAction<Proposal | ProposalOutline>();
   const deciding = proposal.actions.includes("decide");
 
   function decide(decision: "approve" | "reject") {

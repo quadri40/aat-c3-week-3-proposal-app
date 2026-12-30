@@ -2,38 +2,77 @@
 
 import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.lifecycle import record
-from app.models import Proposal, Role, User, UserSession
-from app.schemas import NewPassword, PersonIn, PersonOut, PersonUpdate
-from app.services.auth import hash_password
+from app.models import Proposal, RequestState, Role, RoleRequest, User
+from app.schemas import NewPassword, PersonIn, PersonOut, PersonRequest, PersonUpdate
+from app.services import role_requests
+from app.services.auth import hash_password, sign_out
+
+# How long an admin still sees that a role was declined, and why.
+DECLINED_SHOWN = timedelta(days=7)
 
 
 def _problem(code: str, message: str, status: int = 409) -> AppError:
     return AppError(code, message, status=status, stage="people")
 
 
-def list_people(db: Session) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.is_active.desc(), User.name, User.id)))
+def _present(db: Session, people: list[User]) -> list[PersonOut]:
+    now = datetime.now(UTC)
+    rows = db.execute(
+        select(RoleRequest, User.name)
+        .outerjoin(User, User.id == RoleRequest.decided_by)
+        .where(RoleRequest.user_id.in_(person.id for person in people))
+        .order_by(RoleRequest.created_at)
+    ).all()
+    newest = {(request.user_id, request.role): (request, name) for request, name in rows}
+    result = []
+    for person in people:
+        shown = PersonOut.model_validate(person)
+        for role in role_requests.CONTROLLED:
+            request, name = newest.get((person.id, role), (None, None))
+            if request is None or role in person.roles:
+                continue
+            waiting = request.state == RequestState.PENDING and request.expires_at > now
+            declined = request.state == RequestState.DECLINED and request.decided_at > now - DECLINED_SHOWN
+            if waiting or declined:
+                shown.requests.append(
+                    PersonRequest(
+                        role=role,
+                        state=request.state,
+                        expires_at=request.expires_at,
+                        decided_by=name,
+                        reason=request.reason,
+                    )
+                )
+        result.append(shown)
+    return result
 
 
-def _with_password(db: Session, person: User, password: str) -> NewPassword:
+def list_people(db: Session) -> list[PersonOut]:
+    people = db.scalars(select(User).order_by(User.is_active.desc(), User.name, User.id))
+    return _present(db, list(people))
+
+
+def _saved(db: Session, person: User) -> PersonOut:
     db.commit()
     db.refresh(person)
-    return NewPassword(person=PersonOut.model_validate(person), password=password)
+    return _present(db, [person])[0]
 
 
 def add(db: Session, admin: User, details: PersonIn) -> NewPassword:
+    role_requests.lock_people(db)
     password = secrets.token_urlsafe(15)
     person = User(
         email=details.email.lower(),
         name=details.name,
-        roles=details.roles,
+        roles=details.roles.difference(role_requests.CONTROLLED),
         password_hash=hash_password(password),
         is_active=True,
     )
@@ -44,15 +83,15 @@ def add(db: Session, admin: User, details: PersonIn) -> NewPassword:
         db.rollback()
         raise _problem("EMAIL_TAKEN", "Someone already has an account with this email address.") from None
     record(db, "people.added", actor_id=admin.id, details={"user_id": str(person.id), "roles": person.roles})
-    return _with_password(db, person, password)
+    role_requests.sync(db, admin, person, details.roles)
+    return NewPassword(person=_saved(db, person), password=password)
 
 
 def _other(db: Session, admin: User, person_id: uuid.UUID) -> User:
     """Lock an account for a change. Nobody can change their own, so one admin always remains."""
     if person_id == admin.id:
         raise _problem("OWN_ACCOUNT", "You can't change your own account. Ask another admin.")
-    # One change at a time, so two admins can't remove each other at the same moment.
-    db.execute(text("SELECT pg_advisory_xact_lock(hashtext('people'))"))
+    role_requests.lock_people(db)
     db.refresh(admin)
     if not admin.is_active or Role.ADMIN not in admin.roles:
         raise _problem("FORBIDDEN", "Only admins can do this.", 403)
@@ -62,15 +101,14 @@ def _other(db: Session, admin: User, person_id: uuid.UUID) -> User:
     return person
 
 
-def _sign_out(db: Session, person: User) -> None:
-    db.execute(delete(UserSession).where(UserSession.user_id == person.id))
-
-
-def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate) -> User:
+def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate) -> PersonOut:
+    """Roles are given and taken at once, except the two that a manager must confirm first."""
     person = _other(db, admin, person_id)
-    after = details.model_dump() | {"roles": [role for role in Role if role in details.roles]}
+    held = person.roles
+    given = [r for r in Role if r in details.roles and (r in held or r not in role_requests.CONTROLLED)]
+    after = details.model_dump() | {"roles": given}
     changed = sorted(name for name, value in after.items() if getattr(person, name) != value)
-    stops_selling = Role.SALESPERSON in person.roles and Role.SALESPERSON not in details.roles
+    stops_selling = Role.SALESPERSON in held and Role.SALESPERSON not in given
     if stops_selling and db.scalar(select(Proposal.id).where(Proposal.owner_id == person.id).limit(1)):
         # Only salespeople can open their proposals, so these would be out of everybody's reach.
         raise _problem(
@@ -81,7 +119,7 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
         for name in changed:
             setattr(person, name, after[name])
         if "roles" in changed or not person.is_active:
-            _sign_out(db, person)
+            sign_out(db, person)
         record(
             db,
             "people.changed",
@@ -93,15 +131,16 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
                 "is_active": person.is_active,
             },
         )
-    db.commit()
-    db.refresh(person)
-    return person
+    if removed := [role for role in held if role not in given]:
+        role_requests.tell_removed(db, admin, person, removed)
+    role_requests.sync(db, admin, person, details.roles if person.is_active else [])
+    return _saved(db, person)
 
 
 def reset_password(db: Session, admin: User, person_id: uuid.UUID) -> NewPassword:
     person = _other(db, admin, person_id)
     password = secrets.token_urlsafe(15)
     person.password_hash = hash_password(password)
-    _sign_out(db, person)
+    sign_out(db, person)
     record(db, "people.password_reset", actor_id=admin.id, details={"user_id": str(person.id)})
-    return _with_password(db, person, password)
+    return NewPassword(person=_saved(db, person), password=password)

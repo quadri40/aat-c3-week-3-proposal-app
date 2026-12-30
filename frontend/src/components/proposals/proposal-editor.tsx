@@ -182,7 +182,7 @@ export function ProposalEditor({ id }: { id?: string }) {
         <div hidden={view !== "draft"} className="space-y-6">
           <WorkflowPanel proposal={proposal} unsaved={draft.dirty} />
           {locked ? (
-            <LockedView proposal={proposal} submission={locked} />
+            <LockedView id={proposal.id} submission={locked} checks={proposal.checks} content={proposal.content} />
           ) : (
             <DraftView proposal={proposal} content={proposal.content} />
           )}

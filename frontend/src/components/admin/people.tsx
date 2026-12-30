@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FailureNotice, Notice } from "@/components/ui/notice";
 import { api, ApiError, keys, type NewPassword, type Person, type Role } from "@/lib/api";
-import { ROLE, roleNames } from "@/lib/labels";
+import { formatTime, ROLE, roleNames } from "@/lib/labels";
 
 const ROLES = Object.keys(ROLE) as Role[];
 
@@ -69,10 +69,14 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
   const update = useMutation({ mutationFn: api.updatePerson, onSettled: refresh });
   const reset = useMutation({ mutationFn: () => api.resetPassword(person.id), onSuccess: onPassword });
   const busy = update.isPending || reset.isPending;
+  const waiting = person.requests.filter((request) => request.state === "PENDING");
+  const declined = person.requests.filter((request) => request.state === "DECLINED");
+  // A role that waits for a manager counts as ticked, so other changes don't take the request back.
+  const ticked = [...person.roles, ...waiting.map((request) => request.role)];
 
   function turnOff() {
     if (window.confirm(`Turn off ${person.name}'s account? They will be signed out now.`)) {
-      update.mutate({ ...person, is_active: false });
+      update.mutate({ ...person, roles: ticked, is_active: false });
     }
   }
   function newPassword() {
@@ -91,13 +95,13 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
           <p className="break-all text-sm text-muted">{person.email}</p>
         </div>
         {own ? (
-          <span className="text-sm text-muted">{roleNames(person.roles)}. Another admin can change your account.</span>
+          <span className="text-sm text-muted">{roleNames(person.roles) || "No role"}. Another admin can change your account.</span>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <Roles
               legend={`Roles of ${person.name}`}
               legendHidden
-              value={person.roles}
+              value={ticked}
               disabled={busy}
               onChange={(roles) => update.mutate({ ...person, roles })}
             />
@@ -109,13 +113,23 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
                 Turn off
               </Button>
             ) : (
-              <Button variant="quiet" disabled={busy} onClick={() => update.mutate({ ...person, is_active: true })}>
+              <Button variant="quiet" disabled={busy} onClick={() => update.mutate({ ...person, roles: ticked, is_active: true })}>
                 Turn on
               </Button>
             )}
           </div>
         )}
       </div>
+      {waiting.map((request) => (
+        <p key={request.role} className="text-sm text-warn">
+          {ROLE[request.role]} is waiting for a manager to confirm, until {formatTime(request.expires_at)}.
+        </p>
+      ))}
+      {declined.map((request) => (
+        <p key={request.role} className="break-words text-sm text-muted">
+          {ROLE[request.role]} was declined by {request.decided_by}: {request.reason}
+        </p>
+      ))}
       {update.error && <FailureNotice title="This wasn't changed" error={update.error} />}
       {reset.error && <FailureNotice title="The password wasn't changed" error={reset.error} />}
     </li>
@@ -208,6 +222,7 @@ function AddPerson({ onAdded }: { onAdded: (made: NewPassword) => void }) {
         </Field>
         <Roles legend="Roles" value={details.roles} onChange={(roles) => setDetails({ ...details, roles })} />
       </div>
+      <p className="text-sm text-muted">Approver and Manager start once a manager confirms them. Taking a role away is immediate.</p>
       {add.error && <FailureNotice title="The account wasn't added" error={add.error} />}
       <Button type="submit" disabled={add.isPending}>
         {add.isPending ? "Adding…" : "Add person"}

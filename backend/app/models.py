@@ -29,6 +29,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 class Role(enum.StrEnum):
     SALESPERSON = "SALESPERSON"
     APPROVER = "APPROVER"
+    MANAGER = "MANAGER"
     ADMIN = "ADMIN"
 
 
@@ -132,6 +133,40 @@ class UserRole(Base):
     __tablename__ = "user_roles"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     role: Mapped[str] = mapped_column(primary_key=True)
+
+
+class RequestState(enum.StrEnum):
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    DECLINED = "DECLINED"
+    CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
+
+
+class RoleRequest(Base):
+    """An admin asked for someone to become an approver or a manager. The database insists on two people."""
+
+    __tablename__ = "role_requests"
+    __table_args__ = (
+        Index(
+            "uq_role_requests_pending",
+            "user_id",
+            "role",
+            unique=True,
+            postgresql_where=text("state = 'PENDING'"),
+        ),
+    )
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[str]
+    # One that ran out stays PENDING until somebody asks again. Its end date decides.
+    state: Mapped[str] = mapped_column(server_default=RequestState.PENDING)
+    requested_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None]
+    reason: Mapped[str | None]
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime]
 
 
 class UserSession(Base):

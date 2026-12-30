@@ -21,6 +21,7 @@ export const STATUS: Record<Status, { label: string; tone: Tone }> = {
 export const ROLE: Record<Role, string> = {
   SALESPERSON: "Salesperson",
   APPROVER: "Approver",
+  MANAGER: "Manager",
   ADMIN: "Admin",
 };
 

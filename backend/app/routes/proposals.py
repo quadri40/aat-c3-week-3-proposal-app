@@ -17,6 +17,7 @@ from app.schemas import (
     OutcomeIn,
     ProposalCreate,
     ProposalOut,
+    ProposalOutline,
     ProposalPage,
     ProposalUpdate,
     ResolveIn,
@@ -64,7 +65,7 @@ def create_proposal(body: ProposalCreate, user: CurrentUser, db: Db) -> Proposal
 
 
 @router.get("/{proposal_id}")
-def get_proposal(proposal_id: UUID, user: CurrentUser, db: Db) -> ProposalOut:
+def get_proposal(proposal_id: UUID, user: CurrentUser, db: Db) -> ProposalOut | ProposalOutline:
     return proposals.get(db, user, proposal_id)
 
 
@@ -128,7 +129,7 @@ def withdraw(proposal_id: UUID, body: VersionIn, user: CurrentUser, db: Db) -> P
 
 
 @router.post("/{proposal_id}/decision")
-def decide(proposal_id: UUID, body: DecisionIn, user: CurrentUser, db: Db) -> ProposalOut:
+def decide(proposal_id: UUID, body: DecisionIn, user: CurrentUser, db: Db) -> ProposalOut | ProposalOutline:
     return approvals.decide(db, user, proposal_id, body)
 
 

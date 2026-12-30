@@ -115,6 +115,15 @@ users, so you may need to change them, including in `API_ORIGIN`.
 4. Run `fly deploy --no-public-ips` in `backend/`, then `fly deploy` in `frontend/`.
 5. Create the demo accounts: `fly ssh console -a koya-proposals-api -C "python -m app.seed"`.
 
+New approvers and managers need a manager to confirm them, so give someone that role first. Their account must exist:
+
+```bash
+fly ssh console -a koya-proposals-api -C "python -m app.grant ada@example.com manager --by 'Your name' --reason 'First manager'"
+```
+
+This also gets you back in if no manager or admin is left. Locally, run it with `docker compose exec api`. It goes in the
+audit log, but anyone with server access can use it, so keep that to a few people.
+
 The database needs the `vector` extension. The migration adds it, but if the database user isn't allowed to, turn it
 on in the Fly dashboard first.
 

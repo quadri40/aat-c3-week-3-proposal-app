@@ -1,5 +1,6 @@
 """Turns a proposal into what one particular user sees."""
 
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -7,10 +8,20 @@ from sqlalchemy.orm import Session
 
 from app import content, lifecycle
 from app.config import get_settings
+from app.errors import not_found
 from app.models import Delivery, DeliveryState, Proposal, Role, Status, Submission, SubmissionState, User
-from app.schemas import CheckOut, ContentOut, DeliveryOut, Intake, OutcomeOut, ProposalOut, SubmissionOut
+from app.schemas import (
+    CheckOut,
+    ContentOut,
+    DeliveryOut,
+    Intake,
+    OutcomeOut,
+    ProposalOut,
+    ProposalOutline,
+    SubmissionOut,
+)
 from app.services import files
-from app.services.access import latest_content, latest_submission, owns
+from app.services.access import decided_version, latest_content, latest_submission, owns, reads_all
 
 
 def link_active(delivery: Delivery) -> bool:
@@ -43,7 +54,59 @@ def actions(user: User, proposal: Proposal, submission: Submission | None) -> li
     return [name for name, allowed in rules.items() if allowed]
 
 
-def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
+def _submission(submission: Submission, names: dict) -> SubmissionOut:
+    return SubmissionOut(
+        id=submission.id,
+        state=submission.state,
+        recipient_email=submission.recipient_email,
+        contact_email=submission.contact_email,
+        submitted_at=submission.created_at,
+        decided_by=names.get(submission.decided_by) if submission.decided_by else None,
+        decided_at=submission.decided_at,
+        comment=submission.comment,
+        valid_until=submission.valid_until,
+    )
+
+
+@dataclass(frozen=True)
+class Outline:
+    """What someone may know of a proposal its owner is working on."""
+
+    status: str
+    client_name: str
+    company_name: str
+    updated_at: datetime
+
+
+def outline(user: User, proposal: Proposal, version: Submission | None) -> Outline:
+    if Role.MANAGER in user.roles:
+        names = Intake.model_validate(proposal.intake)
+        return Outline(proposal.status, names.client_name, names.company_name, proposal.updated_at)
+    if version is None or version.decided_at is None:
+        raise not_found()
+    # An approver knows it went back, and the version they decided on. What happens to it since is private.
+    return Outline(Status.IN_REVIEW, version.recipient_name, version.company_name, version.decided_at)
+
+
+def _outline(db: Session, user: User, proposal: Proposal) -> ProposalOutline:
+    version = decided_version(db, user, proposal)
+    known = outline(user, proposal, version)
+    people = [proposal.owner_id, version.decided_by if version else None]
+    names = dict(db.execute(select(User.id, User.name).where(User.id.in_(p for p in people if p))).all())
+    return ProposalOutline(
+        id=proposal.id,
+        # Counting an approver's changes would tell them how the work is going.
+        version=proposal.version if Role.MANAGER in user.roles else 0,
+        owner_name=names[proposal.owner_id],
+        revision=proposal.revision,
+        submission=_submission(version, names) if version else None,
+        **asdict(known),
+    )
+
+
+def present(db: Session, user: User, proposal: Proposal) -> ProposalOut | ProposalOutline:
+    if not reads_all(user, proposal):
+        return _outline(db, user, proposal)
     intake = Intake.model_validate(proposal.intake)
     latest = latest_content(db, proposal.id)
     submission = latest_submission(db, proposal.id)
@@ -94,19 +157,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         outcome=OutcomeOut(outcome=proposal.outcome, reason=proposal.outcome_reason, at=proposal.outcome_at)
         if proposal.outcome
         else None,
-        submission=SubmissionOut(
-            id=shown.id,
-            state=shown.state,
-            recipient_email=shown.recipient_email,
-            contact_email=shown.contact_email,
-            submitted_at=shown.created_at,
-            decided_by=names.get(shown.decided_by) if shown.decided_by else None,
-            decided_at=shown.decided_at,
-            comment=shown.comment,
-            valid_until=shown.valid_until,
-        )
-        if shown
-        else None,
+        submission=_submission(shown, names) if shown else None,
         deliveries=[
             DeliveryOut(
                 id=d.id,
@@ -132,7 +183,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
 _HIDDEN = (SubmissionState.WITHDRAWN, SubmissionState.CANCELLED)
 
 
-def saved(db: Session, user: User, proposal: Proposal) -> ProposalOut:
+def saved(db: Session, user: User, proposal: Proposal) -> ProposalOut | ProposalOutline:
     """Commit, then show the result."""
     db.commit()
     db.refresh(proposal)

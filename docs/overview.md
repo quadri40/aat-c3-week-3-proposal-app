@@ -31,6 +31,7 @@
 | --- | --- |
 | Salesperson | Write, submit and send their own proposals |
 | Approver | Approve any submitted proposal except their own |
+| Manager | Read every submitted proposal, and confirm new approvers and managers. Can't open drafts |
 | Admin | Manage people, AI models and the company library. Admins can't see proposals |
 
 One person can have several roles.

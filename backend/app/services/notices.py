@@ -1,6 +1,7 @@
 """Emails to our own staff. A failed one never holds up a proposal."""
 
 import logging
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -22,23 +23,54 @@ SUBJECTS = {
     "failed": "Your proposal wasn't sent",
     "uncertain": "Check whether your proposal arrived",
     "bounced": "Your proposal email didn't reach the client",
+    "role_requested": "A role is waiting for a manager to confirm",
+    "role_confirmed": "A role you asked for was confirmed",
+    "role_declined": "A role you asked for was declined",
+    "role_removed": "Someone no longer has a role",
 }
 MAX_ATTEMPTS = 5
 
 
-def notify(db: Session, job: Job) -> None:
+def _about_proposal(db: Session, job: Job) -> tuple[list[User], str]:
     proposal = db.get(Proposal, job.proposal_id)
     about = job.payload["about"]
-    if proposal is None or get_settings().email_mode == "disabled":
-        people = []
-    elif about == "submitted":
+    if proposal is None:
+        return [], ""
+    if about == "submitted":
         people = db.scalars(
             select(User).where(User.with_role(Role.APPROVER), User.is_active, User.id != proposal.owner_id)
         ).all()
     else:
         owner = db.get_one(User, proposal.owner_id)
         people = [owner] if owner.is_active else []
-    link = f"{get_settings().public_url.rstrip('/')}/proposals/{job.proposal_id}"
+    # No client details: the reader signs in to see them.
+    return list(people), f"{SUBJECTS[about]}:\n{_link(f'/proposals/{job.proposal_id}')}"
+
+
+def _about_role(db: Session, job: Job) -> tuple[list[User], str]:
+    """To the admin who asked, or else to every manager who had no part in it."""
+    about, to = job.payload["about"], job.payload["to"]
+    subject_id = uuid.UUID(job.payload["user_id"])
+    query = select(User).where(User.is_active)
+    if to:
+        query = query.where(User.id == uuid.UUID(to))
+    else:
+        query = query.where(User.with_role(Role.MANAGER), User.id.not_in((job.actor_id, subject_id)))
+    roles = ", ".join(role.capitalize() for role in job.payload["roles"])
+    page = {"role_requested": "/role-requests", "role_removed": "/"}.get(about, "/people")
+    name = db.get_one(User, subject_id).name
+    return list(db.scalars(query)), f"{SUBJECTS[about]}: {name}, {roles}.\n{_link(page)}"
+
+
+def _link(path: str) -> str:
+    return get_settings().public_url.rstrip("/") + path
+
+
+def notify(db: Session, job: Job) -> None:
+    about = job.payload["about"]
+    people, words = (_about_role if about.startswith("role_") else _about_proposal)(db, job)
+    if get_settings().email_mode == "disabled":
+        people = []
     db.commit()
 
     again = None
@@ -46,12 +78,11 @@ def notify(db: Session, job: Job) -> None:
         if not mail.allowed(person.email):
             log.info("notice skipped, address not allowed", extra={"user_id": person.id})
             continue
-        # No client details: the reader signs in to see them.
         reply = mail.get_mailer().send(
             mail.Message(
                 to=person.email,
                 subject=SUBJECTS[about],
-                text=f"Hello {person.name},\n\n{SUBJECTS[about]}:\n{link}\n",
+                text=f"Hello {person.name},\n\n{words}\n",
                 key=f"notice-{job.id}-{person.id}",
                 tags={"kind": "notice"},
             )

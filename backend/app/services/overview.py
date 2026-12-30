@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from statistics import median
@@ -24,7 +24,8 @@ from app.schemas import (
     ProposalSummary,
     SalesNumbers,
 )
-from app.services.access import owns, visible
+from app.services.access import decided_version, owns, reads_all, visible
+from app.services.present import outline
 from app.services.tracking import NEEDS_ATTENTION
 
 View = Literal["all", "active", "sent", "won", "lost"]
@@ -51,10 +52,14 @@ def _value(intake: Intake) -> str | None:
     return None if amount is None else offer.money(intake.currency, amount)
 
 
-def _filtered(query: Select, words: str, view: View) -> Select:
+def _filtered(user: User, words: str, view: View) -> Select:
+    query = visible(user)
     if words := words.strip():
-        fields = (Proposal.intake[name].astext for name in ("company_name", "client_name"))
-        query = query.where(or_(*(field.icontains(words, autoescape=True) for field in fields)))
+        live = (Proposal.intake["company_name"].astext, Proposal.intake["client_name"].astext)
+        locked = (Submission.company_name, Submission.recipient_name)
+        query = visible(
+            user, *(or_(*(f.icontains(words, autoescape=True) for f in names)) for names in (live, locked))
+        )
     decided = func.coalesce(Proposal.outcome, "").in_((Outcome.WON, Outcome.LOST))
     wanted = {
         "all": None,
@@ -68,7 +73,7 @@ def _filtered(query: Select, words: str, view: View) -> Select:
 
 def list_page(db: Session, user: User, offset: int, limit: int, words: str, view: View) -> ProposalPage:
     submission, delivery = _last(Submission), _last(Delivery)
-    page = _filtered(visible(user), words, view)
+    page = _filtered(user, words, view)
     rows = db.execute(
         page.add_columns(User.name, submission, delivery)
         .join(User, User.id == Proposal.owner_id)
@@ -80,6 +85,21 @@ def list_page(db: Session, user: User, offset: int, limit: int, words: str, view
     ).all()
     items = []
     for proposal, owner, asked, sent in rows[:limit]:
+        if not reads_all(user, proposal):
+            known = outline(user, proposal, decided_version(db, user, proposal))
+            items.append(
+                ProposalSummary(
+                    id=proposal.id,
+                    owner_name=owner,
+                    revision=proposal.revision,
+                    outline=True,
+                    value=None,
+                    valid_until=None,
+                    outcome=None,
+                    **asdict(known),
+                )
+            )
+            continue
         intake = Intake.model_validate(proposal.intake)
         # Before it is submitted, or once taken back, an offer has no end date yet.
         dated = (
@@ -94,6 +114,7 @@ def list_page(db: Session, user: User, offset: int, limit: int, words: str, view
                 updated_at=proposal.updated_at,
                 owner_name=owner,
                 revision=proposal.revision,
+                outline=False,
                 value=_value(intake),
                 valid_until=_offer_ends(dated, sent if proposal.status == Status.SENT else None),
                 outcome=proposal.outcome,

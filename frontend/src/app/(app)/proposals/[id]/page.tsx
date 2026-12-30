@@ -1,6 +1,6 @@
-import { ProposalEditor } from "@/components/proposals/proposal-editor";
+import { SavedProposal } from "@/components/proposals/saved-proposal";
 
 export default async function ProposalPage({ params }: PageProps<"/proposals/[id]">) {
   const { id } = await params;
-  return <ProposalEditor key={id} id={id} />;
+  return <SavedProposal key={id} id={id} />;
 }

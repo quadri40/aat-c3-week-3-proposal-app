@@ -376,6 +376,8 @@ class ProposalSummary(BaseModel):
     updated_at: datetime
     owner_name: str
     revision: int
+    # Still being worked on by someone else, so the price and end date are left out.
+    outline: bool
     # The total as the client sees it. None when there is no fixed price.
     value: str | None
     valid_until: date | None
@@ -395,6 +397,8 @@ class ProposalOut(BaseModel):
     failure: dict[str, Any] | None
     extraction: ExtractionOut | None
     content: ContentOut | None
+    # Tells this apart from ProposalOutline.
+    outline: Literal[False] = False
     owner_name: str
     # Whether it is this user's. They may also see others' as an approver.
     own: bool
@@ -409,6 +413,22 @@ class ProposalOut(BaseModel):
     deliveries: list[DeliveryOut]
     created_at: datetime
     updated_at: datetime
+
+
+class ProposalOutline(BaseModel):
+    """What a manager or approver gets while the owner works on it. The draft has no place in it."""
+
+    outline: Literal[True] = True
+    id: UUID
+    status: str
+    version: int
+    company_name: str
+    client_name: str
+    owner_name: str
+    revision: int
+    updated_at: datetime
+    # The version that was decided on before it went back to the owner.
+    submission: SubmissionOut | None
 
 
 class AttentionOut(BaseModel):
@@ -508,9 +528,39 @@ class AiSettingsOut(BaseModel):
     simulated: bool
 
 
+class PersonRequest(BaseModel):
+    """A role somebody asked for: still waiting, or declined lately."""
+
+    role: Role
+    state: Literal["PENDING", "DECLINED"]
+    expires_at: datetime
+    decided_by: str | None
+    reason: str | None
+
+
 class PersonOut(UserOut):
     is_active: bool
     created_at: datetime
+    requests: list[PersonRequest] = []
+
+
+class RoleRequestOut(BaseModel):
+    id: UUID
+    role: Role
+    person_name: str
+    person_email: str
+    # What they have already.
+    roles: list[Role]
+    requested_by: str
+    created_at: datetime
+    expires_at: datetime
+    # Not for a role they asked for, or their own.
+    can_decide: bool
+
+
+class RoleDecision(BaseModel):
+    decision: Literal["confirm", "decline"]
+    reason: Comment = ""
 
 
 Roles = Annotated[set[Role], Field(min_length=1)]

@@ -92,6 +92,11 @@ def user_for_token(db: Session, token: str) -> User | None:
     )
 
 
+def sign_out(db: Session, user: User) -> None:
+    """Everywhere at once. The caller commits."""
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+
+
 def logout(db: Session, token: str, user: User) -> None:
     db.execute(delete(UserSession).where(UserSession.token_hash == _token_hash(token)))
     record(db, "auth.logout", actor_id=user.id)

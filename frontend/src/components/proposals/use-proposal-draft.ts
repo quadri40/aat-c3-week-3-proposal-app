@@ -52,7 +52,8 @@ export function useProposalDraft(initialId: string | undefined, salesperson: str
     enabled: id !== undefined,
     refetchInterval: (q) => (BUSY.includes(q.state.data?.status ?? "DRAFT") ? POLL_MS : false),
   });
-  const proposal = query.data;
+  // An outline has no form. The page shows it another way as soon as this becomes one.
+  const proposal = query.data?.outline ? undefined : query.data;
   const dirty = !sameIntake(intake, base.intake);
 
   // Follow the server only while nothing is unsaved. With unsaved typing we keep the old

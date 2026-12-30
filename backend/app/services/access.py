@@ -4,7 +4,7 @@ import uuid
 from typing import TypeVar
 
 from pydantic import ValidationError
-from sqlalchemy import ColumnElement, Select, false, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, false, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.errors import AppError, not_found, stale_version
@@ -13,8 +13,8 @@ from app.schemas import Intake
 
 T = TypeVar("T", bound=Intake)
 
-# What an approver may open. Drafts stay private to their owner.
-APPROVER_VISIBLE = (
+# From being submitted on. Approvers and managers may read these in full.
+SUBMITTED = (
     Status.PENDING_APPROVAL,
     Status.APPROVED,
     Status.DELIVERING,
@@ -22,20 +22,61 @@ APPROVER_VISIBLE = (
     Status.DELIVERY_UNCERTAIN,
     Status.SENT,
 )
+REVIEWERS = frozenset({Role.APPROVER, Role.MANAGER})
+Condition = ColumnElement[bool]
 
 
 def owns(user: User, proposal: Proposal) -> bool:
     return Role.SALESPERSON in user.roles and proposal.owner_id == user.id
 
 
-def _own(user: User) -> ColumnElement[bool]:
+def _own(user: User) -> Condition:
     return Proposal.owner_id == user.id if Role.SALESPERSON in user.roles else false()
 
 
-def visible(user: User) -> Select[tuple[Proposal]]:
-    """What they may read through any of their roles. Changing one needs `lock_own`: seeing isn't owning."""
-    submitted = Proposal.status.in_(APPROVER_VISIBLE) if Role.APPROVER in user.roles else false()
-    return select(Proposal).where(or_(_own(user), submitted))
+def reads_all(user: User, proposal: Proposal) -> bool:
+    """Whether they get the whole proposal. The same rule as `_readable`, for one already loaded."""
+    return owns(user, proposal) or (
+        not REVIEWERS.isdisjoint(user.roles) and Status(proposal.status) in SUBMITTED
+    )
+
+
+def _readable(user: User) -> Condition:
+    reviewed = false() if REVIEWERS.isdisjoint(user.roles) else Proposal.status.in_(SUBMITTED)
+    return or_(_own(user), reviewed)
+
+
+def visible(user: User, live: Condition | None = None, locked: Condition | None = None) -> Select:
+    """Every proposal they may know about. Some only in outline: ask `reads_all` before showing one.
+
+    Managers know about all of them. An approver keeps those they decided on that went back to the owner,
+    and of these only the submitted version, so a search has to look there too: `live` narrows by the
+    proposal as it is now, `locked` by that version.
+    """
+    known = true() if Role.MANAGER in user.roles else _readable(user)
+    decided = false()
+    if Role.APPROVER in user.roles:
+        decided = exists().where(
+            Submission.proposal_id == Proposal.id,
+            Submission.decided_by == user.id,
+            true() if locked is None else locked,
+        ) & Proposal.status.not_in(SUBMITTED)
+    return select(Proposal).where(or_(and_(known, true() if live is None else live), decided))
+
+
+def decided_version(db: Session, user: User, proposal: Proposal) -> Submission | None:
+    """What they may still read of a proposal that went back to its owner: the last version decided on.
+
+    For an approver who isn't a manager, that is the last one they decided on themselves.
+    """
+    if REVIEWERS.isdisjoint(user.roles):
+        return None
+    query = select(Submission).where(
+        Submission.proposal_id == proposal.id, Submission.decided_by.is_not(None)
+    )
+    if Role.MANAGER not in user.roles:
+        query = query.where(Submission.decided_by == user.id)
+    return db.scalar(query.order_by(Submission.created_at.desc(), Submission.id).limit(1))
 
 
 def _found(proposal: Proposal | None) -> Proposal:
@@ -45,7 +86,12 @@ def _found(proposal: Proposal | None) -> Proposal:
 
 
 def get_visible(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
+    """Maybe only in outline: ask `reads_all` before showing any of it."""
     return _found(db.scalar(visible(user).where(Proposal.id == proposal_id)))
+
+
+def get_readable(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
+    return _found(db.scalar(select(Proposal).where(_readable(user), Proposal.id == proposal_id)))
 
 
 def get_own(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
@@ -64,8 +110,8 @@ def lock_own(db: Session, user: User, proposal_id: uuid.UUID, version: int | Non
     return _locked(db, select(Proposal).where(_own(user), Proposal.id == proposal_id), version)
 
 
-def lock_visible(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> Proposal:
-    return _locked(db, visible(user).where(Proposal.id == proposal_id), version)
+def lock_readable(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> Proposal:
+    return _locked(db, select(Proposal).where(_readable(user), Proposal.id == proposal_id), version)
 
 
 def lock_for_worker(db: Session, proposal_id: uuid.UUID) -> Proposal | None:

@@ -82,7 +82,7 @@ def test_home_page_has_a_part_for_each_role_and_counts_only_own_sales(draft, bot
     assert seen["sales"]["open_values"] == [] and seen["sales"]["hours_to_send"] is None
 
 
-COMBINATIONS = [c for size in (1, 2, 3) for c in combinations(Role, size)]
+COMBINATIONS = [c for size in range(1, len(Role) + 1) for c in combinations(Role, size)]
 
 
 @pytest.mark.parametrize("roles", COMBINATIONS, ids="+".join)
@@ -91,11 +91,12 @@ def test_each_combination_can_do_exactly_what_its_roles_can(draft, give, sign_in
     give("sales2", *roles)
     person = sign_in("sales2")
     assert person.get("/api/auth/me").json()["roles"] == list(roles)
-    sells, approves, runs = (role in roles for role in Role)
+    sells, approves, manages, runs = (role in roles for role in Role)
     assert (person.get("/api/admin/people").status_code == 200) is runs
     assert (person.get("/api/library").status_code == 200) is runs
-    assert (person.get(url(p)).status_code == 200) is approves
-    assert (person.get(url(p, "history")).status_code == 200) is approves
+    assert (person.get("/api/manager/role-requests").status_code == 200) is manages
+    assert (person.get(url(p)).status_code == 200) is (approves or manages)
+    assert (person.get(url(p, "history")).status_code == 200) is (approves or manages)
     assert (person.post("/api/proposals", json={"intake": INTAKE}).status_code == 201) is sells
     assert (decide(person, p, "approve").status_code == 200) is approves
 
@@ -104,12 +105,12 @@ def test_someone_with_proposals_can_gain_roles_but_not_stop_selling(sign_in, use
     sign_in("sales").post("/api/proposals", json={"intake": INTAKE})
     admin, path = sign_in("admin"), f"/api/admin/people/{users['sales'].id}"
     body = {"name": "sales", "is_active": True}
-    more = admin.put(path, json=body | {"roles": ["APPROVER", "SALESPERSON"]})
-    assert more.json()["roles"] == ["SALESPERSON", "APPROVER"]
+    more = admin.put(path, json=body | {"roles": ["ADMIN", "SALESPERSON"]})
+    assert more.json()["roles"] == ["SALESPERSON", "ADMIN"]
     entry = db.scalar(select(AuditEntry).where(AuditEntry.event == "people.changed"))
     assert entry.details["changed"] == ["roles"]
-    assert entry.details["roles"] == ["SALESPERSON", "APPROVER"]
-    fewer = admin.put(path, json=body | {"roles": ["APPROVER"]})
+    assert entry.details["roles"] == ["SALESPERSON", "ADMIN"]
+    fewer = admin.put(path, json=body | {"roles": ["ADMIN"]})
     assert fewer.json()["error"]["code"] == "HAS_PROPOSALS"
 
 

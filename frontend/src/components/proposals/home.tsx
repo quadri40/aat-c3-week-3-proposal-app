@@ -15,13 +15,15 @@ import { ProposalList } from "./proposal-list";
 export function Home() {
   const user = useUser();
   const sells = user.roles.includes("SALESPERSON");
-  const approves = user.roles.includes("APPROVER");
-  if (!sells && !approves) {
+  const reviews = user.roles.includes("APPROVER") || user.roles.includes("MANAGER");
+  if (!sells && !reviews) {
     return (
       <>
         <h1 className="text-2xl font-semibold">Proposals</h1>
         <p className="rounded-md border border-line bg-surface px-4 py-10 text-center text-muted">
-          Admins don&apos;t see proposals. Use the links above to manage the app.
+          {user.roles.length > 0
+            ? "Admins don't see proposals. Use the links above to manage the app."
+            : "Your account has no role yet. A manager needs to confirm it first."}
         </p>
       </>
     );
@@ -36,8 +38,8 @@ export function Home() {
           </Link>
         )}
       </div>
-      <Overview showOwner={approves} />
-      <ProposalList showOwner={approves} />
+      {(sells || user.roles.includes("APPROVER")) && <Overview showOwner={reviews} />}
+      <ProposalList showOwner={reviews} />
     </>
   );
 }
