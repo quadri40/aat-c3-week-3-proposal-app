@@ -54,7 +54,7 @@ def test_complete_intake_becomes_a_draft(sign_in, provider, db):
     assert "**Not included**\n\n- Changes to the ERP itself" in text["project_scope"]
     assert "- **Integration build:** Links both systems. **Done when** invoices post." in text["deliverables"]
     assert "Access to the ERP" in text["client_needs"] and "bank feed stays" in text["client_needs"]
-    assert "Sam Sales at sales@test.example" in text["next_steps"]
+    assert "Sam Sales at hello@koya.example" in text["next_steps"]
     assert not re.search(r"\[\[[A-Z]", json.dumps(proposal["content"]))
     assert proposal["content"]["missing_information"] == []
 

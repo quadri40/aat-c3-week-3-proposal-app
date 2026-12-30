@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app import content, lifecycle, mail, pdf
+from app.config import get_settings
 from app.errors import AppError, not_found, stale_version
 from app.models import Proposal, Role, Status, Submission, SubmissionState, User
 from app.schemas import DecisionIn, ProposalOut
@@ -49,7 +50,8 @@ def submit(
         raise wrong_state(proposal, "Only a proposal in review can be submitted.")
     intake = proposals.ready_intake(proposal)
     sections = latest.sections["items"]
-    if problems := content.blockers(sections, proposal.checks):
+    contact = get_settings().email_contact
+    if problems := content.blockers(sections, proposal.checks, contact):
         raise AppError(
             "PROPOSAL_INCOMPLETE",
             "Finish these before submitting: " + " ".join(problems),
@@ -90,6 +92,7 @@ def submit(
         recipient_name=intake.client_name,
         company_name=intake.company_name,
         salesperson_name=intake.salesperson_name,
+        contact_email=contact,
         valid_until=valid_until,
         submitted_by=user.id,
     )

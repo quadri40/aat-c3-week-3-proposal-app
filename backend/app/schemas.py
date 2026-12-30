@@ -332,6 +332,8 @@ class SubmissionOut(BaseModel):
     id: UUID
     state: str
     recipient_email: str
+    # Where the client's replies go. None when submitted before this was a business setting.
+    contact_email: str | None
     submitted_at: datetime
     decided_by: str | None
     decided_at: datetime | None

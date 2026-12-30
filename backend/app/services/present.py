@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import content, lifecycle
+from app.config import get_settings
 from app.models import Delivery, DeliveryState, Proposal, Role, Status, Submission, SubmissionState, User
 from app.schemas import CheckOut, ContentOut, DeliveryOut, Intake, OutcomeOut, ProposalOut, SubmissionOut
 from app.services import files
@@ -81,7 +82,9 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         owner_name=names[proposal.owner_id],
         revision=proposal.revision,
         actions=actions(user, proposal, submission),
-        blockers=content.blockers(latest.sections["items"], proposal.checks) if latest else [],
+        blockers=content.blockers(latest.sections["items"], proposal.checks, get_settings().email_contact)
+        if latest
+        else [],
         checks={
             key: CheckOut(name=check["by"], at=check["at"])
             for key, check in content.confirmed(latest.sections["items"], proposal.checks).items()
@@ -95,6 +98,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
             id=shown.id,
             state=shown.state,
             recipient_email=shown.recipient_email,
+            contact_email=shown.contact_email,
             submitted_at=shown.created_at,
             decided_by=names.get(shown.decided_by) if shown.decided_by else None,
             decided_at=shown.decided_at,

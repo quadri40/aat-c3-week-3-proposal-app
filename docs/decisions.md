@@ -31,6 +31,8 @@ Fly offers spending alerts but no documented hard cap, so hosting spend must be 
 
 ## 3. People and permissions
 
+This is how the app works today. Section 12 holds the agreed replacement, which is being built in steps.
+
 | Role | Can do |
 | --- | --- |
 | Salesperson | Create, edit, generate, submit, withdraw and send their own proposals |
@@ -200,9 +202,82 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 - Sent ones stay exactly as they were. For the others, and for new revisions, the old price and timeline text moves to the notes. They need rows filled in and a new draft before they can be submitted.
 
-## 12. Needed from the owner
+## 12. Roles and access policy (agreed 2026-12-30)
+
+**Built so far:** the client contact address. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
+
+**Roles**
+
+One person can hold any combination of these.
+
+| | Salesperson | Approver | Manager | Admin |
+| --- | --- | --- | --- | --- |
+| Drafts | Own, in full | No | Client, owner, status and last update | No |
+| Submitted through sent | Own | All | All | No |
+| Sent back for changes | Own, in full | Last submitted version and decision, if they decided it | Last submitted version and decision, plus the basic draft details | No |
+| Call notes and supporting files | Own | No | No | No |
+| Sales numbers | Own | No | Company and per salesperson | No |
+| Audit log | History of proposals they can open | History of proposals they can open | Everything | Account and settings events |
+| Main actions | Write, submit, withdraw, send, revise, revoke own links, record outcome | Approve or reject | Transfer proposals, revoke any link, confirm role grants | Accounts, AI models, company library |
+
+**Approval**
+
+- Every proposal needs one approver, whatever its value. Price ranges and mixed currencies would make a threshold unreliable.
+- Nobody can approve a proposal if they have owned or submitted any revision of it, even after a transfer.
+- With no eligible approver, submitting still works. The salesperson is warned and Managers are alerted.
+
+**Granting and removing roles**
+
+- An Admin requests Manager or Approver, and a Manager confirms, or declines with a reason. Requests expire after 7 days.
+- Nobody can confirm their own request, or a grant to themselves.
+- An Admin alone can remove a role. It takes effect immediately and Managers are notified.
+- Removing Salesperson waits until open proposals and live links are dealt with.
+- The last active Manager and the last active Admin can't be turned off or lose that role.
+
+**Transfers**
+
+- Only a Manager can transfer, and only to an active salesperson. Every revision moves together. Both people are notified, and it is logged.
+- The new owner gets everything, including call notes, and the transfer screen says so.
+- A Manager who is also a salesperson can transfer to themselves, under the same rules.
+- The original submitter stays on record, and a pending approval request stays open.
+- If the document names the old salesperson, the new owner can withdraw it, change the name and resubmit.
+- Client links keep working.
+
+**Leavers and lockouts**
+
+- An Admin can suspend anyone else at once, including the last Manager. This ends their sessions. Live client links stay up until a Manager acts.
+- Turning an account off fully waits until open proposals and live links are dealt with.
+- A logged server command creates the first Manager, grants or restores Manager, Approver and Admin, and issues a reset link when email is down. There is no way to do this in the app.
+
+**Passwords and the audit log**
+
+- Admins never see passwords. Reset links are emailed, work once, expire after an hour, and end the person's other sessions when used. Everyone gets a "forgot password" link.
+- Nobody can edit or delete audit entries in the app.
+
+**Client contact address**
+
+- Account emails are for signing in and internal notices. They are never shown to clients or used as the sender or reply address.
+- One company contact address is a server setting, `EMAIL_CONTACT`, beside `EMAIL_FROM`. It is used for replies and in the proposal's "next steps".
+- It never falls back to an account email. Until it is set, submitting is refused. So is submitting text whose "next steps" doesn't show it.
+- It is locked at submission with the text. The approver sees it, and every delivery attempt uses the same one, so a transfer never changes where replies go.
+- Proposals sent before this change stay as they are. Ones submitted but not sent must be taken back, updated and submitted again.
+
+**Moving over**
+
+- Everyone keeps their current role, and the server command creates the first Manager, who reviews the list of approvers once.
+- Anyone with two accounts keeps one, once a Manager has transferred the other's proposals. The demo gets a Manager account.
+
+**Limits we accept**
+
+- Call-note privacy isn't absolute: a Manager who is also a salesperson can reach notes by transferring a proposal to themselves, though it leaves a trace.
+- If the only Manager is also the only Admin, granting Manager or Approver needs the server command.
+- Approvers can't open the files behind a claim. They have to ask the salesperson.
+- Anyone who can run the server command can make themselves a Manager, so few people should have server access.
+
+## 13. Needed from the owner
 
 - [ ] The domain, and access to its DNS settings
+- [ ] The business contact address for client replies (section 12)
 - [ ] Inboxes allowed to receive demo emails
 - [ ] Repository URL
 - [ ] Accounts and API keys for Anthropic, OpenAI, Voyage, Resend and Fly.io, set as secrets and never committed or pasted into chat

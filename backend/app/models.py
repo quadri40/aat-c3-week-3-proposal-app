@@ -294,6 +294,8 @@ class Submission(Base):
     recipient_name: Mapped[str]
     company_name: Mapped[str]
     salesperson_name: Mapped[str]
+    # Where the client's replies go. Empty on those submitted before this was a business setting.
+    contact_email: Mapped[str | None]
     # Printed in the document. Empty on those submitted before offers had an end date.
     valid_until: Mapped[date | None]
     submitted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))

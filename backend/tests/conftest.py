@@ -10,6 +10,7 @@ os.environ.update(
     ANTHROPIC_API_KEY="",
     OPENAI_API_KEY="",
     NOTES_WEBHOOK_SECRET="",
+    EMAIL_CONTACT="hello@koya.example",
     EMBEDDINGS_MODE="simulated",
     AI_DAILY_CAP_USD="3",
     AI_TOTAL_CAP_USD="15",

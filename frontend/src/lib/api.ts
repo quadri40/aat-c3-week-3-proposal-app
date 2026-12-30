@@ -136,6 +136,8 @@ export interface Submission {
   id: string;
   state: "PENDING" | "APPROVED" | "REJECTED";
   recipient_email: string;
+  /** Where the client's replies go. Empty on ones submitted before this was a business setting. */
+  contact_email: string | null;
   submitted_at: string;
   decided_by: string | null;
   decided_at: string | null;

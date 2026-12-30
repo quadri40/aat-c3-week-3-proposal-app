@@ -267,8 +267,9 @@ def main() -> None:
     if settings.environment == "production":
         sys.exit("Sample proposals are for development only.")
     # For this process only. The API and the worker keep their own settings.
-    before = settings.simulate_llm, settings.email_mode
+    before = settings.simulate_llm, settings.email_mode, settings.email_contact
     settings.simulate_llm, settings.email_mode = True, "simulated"
+    settings.email_contact = settings.email_contact or "hello@koya.example"
     try:
         # Every commit below is only a savepoint until the last line of this block.
         with (
@@ -277,7 +278,7 @@ def main() -> None:
         ):
             made = add_samples(db)
     finally:
-        settings.simulate_llm, settings.email_mode = before
+        settings.simulate_llm, settings.email_mode, settings.email_contact = before
     for proposal in made:
         print(f"created {proposal.intake.company_name} ({proposal.status})")
     if not made:

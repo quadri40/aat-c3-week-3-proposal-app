@@ -6,6 +6,7 @@ from pypdf import PdfReader
 from sqlalchemy import text
 
 from app import content, pdf
+from app.config import get_settings
 from app.models import User
 from app.schemas import fingerprint
 from app.worker import run_once
@@ -294,3 +295,33 @@ def test_audit_log_ties_the_approval_to_the_text_and_holds_no_client_details(dra
     assert db.get(User, approved.actor_id).name == "approver"
     everything = str(rows)
     assert not any(private in everything for private in ("Dana", "Acme", "15000"))
+
+
+# The address clients write to
+
+
+def test_nothing_is_submitted_without_a_contact_address(draft, monkeypatch):
+    monkeypatch.setattr(get_settings(), "email_contact", None)
+    sales, p = draft()
+    assert p["blockers"] == [content.NO_CONTACT]
+    assert "sales@test.example" not in body_of(p, "next_steps")
+    r = act(sales, p, "submit")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "PROPOSAL_INCOMPLETE"
+
+
+def test_next_steps_must_show_the_current_contact_address(draft, monkeypatch):
+    sales, p = draft()
+    monkeypatch.setattr(get_settings(), "email_contact", "new@koya.example")
+    p = sales.get(url(p)).json()
+    assert len(p["blockers"]) == 1 and "new@koya.example" in p["blockers"][0]
+    assert act(sales, p, "submit").status_code == 422
+    body = body_of(p, "next_steps").replace("hello@koya.example", "New@Koya.example")
+    p = sales.put(url(p, "sections/next_steps"), json={"version": p["version"], "body": body}).json()
+    assert p["blockers"] == []
+    p = act(sales, p, "submit").json()
+    assert p["submission"]["contact_email"] == "new@koya.example"
+
+
+def test_approver_sees_where_replies_go(draft, sign_in):
+    _, p = submitted(draft)
+    assert sign_in("approver").get(url(p)).json()["submission"]["contact_email"] == "hello@koya.example"

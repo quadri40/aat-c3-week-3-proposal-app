@@ -43,6 +43,14 @@ def _latest(db: Session, proposal_id: uuid.UUID) -> Delivery | None:
 
 
 def _start(db: Session, proposal: Proposal, submission: Submission, user: User, event: str) -> None:
+    if not submission.contact_email:
+        raise AppError(
+            "CONTACT_MISSING",
+            "This was submitted without a contact address for replies. Take it back, then submit it again.",
+            status=409,
+            stage="delivery",
+            proposal_id=str(proposal.id),
+        )
     mailer = mail.get_mailer()
     mail.check_recipient(submission.recipient_email, str(proposal.id))
     used = db.scalar(select(func.max(Delivery.number)).where(Delivery.submission_id == submission.id)) or 0
@@ -116,7 +124,7 @@ def resolve(db: Session, user: User, proposal_id: uuid.UUID, version: int, outco
     return saved(db, user, proposal)
 
 
-def message(delivery: Delivery, submission: Submission, reply_to: str) -> mail.Message:
+def message(delivery: Delivery, submission: Submission) -> mail.Message:
     expires, offer_ends = delivery.link_expires_at, submission.valid_until
     offer = f"The offer is open until {offer_ends.day} {offer_ends:%B %Y}.\n" if offer_ends else ""
     return mail.Message(
@@ -130,7 +138,7 @@ def message(delivery: Delivery, submission: Submission, reply_to: str) -> mail.M
         ),
         key=f"delivery-{delivery.id}",
         tags={"delivery_id": str(delivery.id)},
-        reply_to=reply_to,
+        reply_to=submission.contact_email,
     )
 
 
@@ -216,7 +224,7 @@ def deliver(db: Session, job: Job) -> None:
     maybe_before = delivery.maybe_sent
     delivery.first_attempt_at = delivery.first_attempt_at or datetime.now(UTC)
     delivery.maybe_sent = True  # Saved before the call, so a crash during it is never read as "not sent".
-    email = message(delivery, submission, db.get_one(User, proposal.owner_id).email)
+    email = message(delivery, submission)
     db.commit()
 
     reply = mail.get_mailer().send(email)

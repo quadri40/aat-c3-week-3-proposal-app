@@ -104,7 +104,7 @@ def test_send_once_with_a_working_private_link(approved, resend):
     assert after["status"] == "SENT" and after["deliveries"][0]["state"] == "ACCEPTED"
     [request] = resend.client_emails
     sent = json.loads(request.content)
-    assert sent["to"] == ["dana@acme.example"] and sent["reply_to"] == "sales@test.example"
+    assert sent["to"] == ["dana@acme.example"] and sent["reply_to"] == "hello@koya.example"
     token = sent["text"].split("/p/")[1].split()[0]
     client = TestClient(app)
     page = client.get(f"/api/public/proposals/{token}").json()
@@ -397,3 +397,24 @@ def test_log_failure_after_the_email_went_out_never_sends_a_second_one(approved,
     assert sales.get(url(p)).json()["status"] == "SENT"
     # The provider treats a repeat with the same key as the same email.
     assert len({r.headers["idempotency-key"] for r in resend.client_emails}) == 1
+
+
+def test_replies_go_to_the_address_that_was_approved(approved, resend, monkeypatch):
+    """A later change of the setting, or of the owner, never alters an email that may be on its way."""
+    sales, p = approved
+    monkeypatch.setattr(get_settings(), "email_contact", "new@koya.example")
+    send(sales, p)
+    [request] = resend.client_emails
+    assert json.loads(request.content)["reply_to"] == "hello@koya.example"
+    assert "sales@test.example" not in request.content.decode()
+
+
+def test_submissions_from_before_the_contact_address_must_be_submitted_again(approved, resend, db):
+    sales, p = approved
+    db.execute(text("UPDATE submissions SET contact_email = NULL"))
+    db.commit()
+    r = act(sales, p, "send")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "CONTACT_MISSING"
+    assert resend.client_emails == []
+    p = act(sales, p, "withdraw").json()
+    assert act(sales, p, "submit").json()["submission"]["contact_email"] == "hello@koya.example"

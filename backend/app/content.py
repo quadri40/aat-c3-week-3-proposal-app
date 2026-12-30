@@ -321,8 +321,11 @@ def confirmed(sections: list[dict[str, Any]], checks: dict[str, Any]) -> dict[st
     }
 
 
-def blockers(sections: list[dict[str, Any]], checks: dict[str, Any]) -> list[str]:
-    """Why this text can't go to an approver."""
+NO_CONTACT = "There is no contact address for clients to write to yet. Tell an admin."
+
+
+def blockers(sections: list[dict[str, Any]], checks: dict[str, Any], contact: str | None) -> list[str]:
+    """Why this text can't go to an approver. The contact is the address clients write to."""
     if old_layout(sections):
         return [
             "This draft has the old layout. Fill in the milestones, prices and payments in the Details tab, "
@@ -342,8 +345,12 @@ def blockers(sections: list[dict[str, Any]], checks: dict[str, Any]) -> list[str
             problems.append(f'{title} doesn\'t say when each one is "done when".')
         elif key in CONFIRMED and key not in held:
             problems.append(f"{title} needs your check.")
+        elif key == "next_steps" and contact and contact.casefold() not in body.casefold():
+            problems.append(f"{title} doesn't show our contact address, {contact}. Edit it to add that.")
         if _PLACEHOLDER.search(body):
             problems.append(f"{title} contains a leftover placeholder.")
+    if not contact:
+        problems.append(NO_CONTACT)
     return problems
 
 

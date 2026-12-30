@@ -102,6 +102,11 @@ function PendingPanel({ proposal, submission }: { proposal: Proposal; submission
           <span className="wrap-anywhere">{submission.recipient_email}</span>
           {submission.valid_until && `. The offer is open until ${formatDate(submission.valid_until)}.`}
       </p>
+      {submission.contact_email && (
+        <p className="text-sm">
+          The client&apos;s replies go to <span className="wrap-anywhere">{submission.contact_email}</span>.
+        </p>
+      )}
       {deciding && (
         <>
           <p className="text-sm text-muted">

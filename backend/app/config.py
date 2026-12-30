@@ -4,7 +4,7 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import EmailStr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     resend_api_key: SecretStr | None = None
     resend_webhook_secret: SecretStr | None = None
     email_from: str = "Koya Talent <proposals@example.invalid>"
+    # Where clients write to us: replies, and the address in the proposal. Never someone's account email.
+    email_contact: EmailStr | None = None
     # Comma-separated. Nobody else can be emailed, whatever a proposal says.
     email_allowlist: str = ""
     email_timeout_seconds: float = 20
@@ -82,7 +84,7 @@ class Settings(BaseSettings):
 
     demo_password: SecretStr | None = None
 
-    @field_validator("notes_webhook_secret", "openai_api_key", mode="before")
+    @field_validator("notes_webhook_secret", "openai_api_key", "email_contact", mode="before")
     @classmethod
     def blank_is_unset(cls, value: object) -> object:
         return value or None

@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import content, extracting, lifecycle
+from app.config import get_settings
 from app.errors import AppError
 from app.llm import gateway
 from app.masking import Masker
@@ -177,8 +178,7 @@ def generate(db: Session, job: Job) -> None:
             check=content.no_amounts_from(found.documents, documents, content.check_draft),
         ),
     )
-    contact = db.get_one(User, proposal.owner_id).email
-    sections, missing = content.assemble(intake, result.output, contact)
+    sections, missing = content.assemble(intake, result.output, get_settings().email_contact or "")
 
     owned = jobs.still_ours(db, job.id, job.lock_token)
     if owned is None:
