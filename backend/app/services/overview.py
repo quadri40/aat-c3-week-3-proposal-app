@@ -26,6 +26,7 @@ from app.schemas import (
 )
 from app.services.access import decided_version, owns, reads_all, visible
 from app.services.involvement import family_id, involved, without_approver
+from app.services.leavers import without_owner
 from app.services.present import outline
 from app.services.tracking import NEEDS_ATTENTION
 
@@ -175,6 +176,7 @@ REASONS = (
     "delivery_uncertain",
     "bounced",
     "no_approver",
+    "owner_away",
     "changes_requested",
     "generation_failed",
     "notes_failed",
@@ -296,6 +298,10 @@ def dashboard(db: Session, user: User) -> DashboardOut:
             _item(row, "no_approver", row.submission.created_at)
             for row in pending
             if row.proposal.id in stuck
+        ]
+        left = without_owner(db)
+        result.attention += [
+            _item(row, "owner_away", row.proposal.updated_at) for row in rows if row.proposal.id in left
         ]
     if Role.APPROVER in user.roles:
         parts = involved(db, (family_id(row.proposal) for row in pending))

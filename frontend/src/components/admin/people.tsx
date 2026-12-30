@@ -7,7 +7,7 @@ import { useUser } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FailureNotice, Notice } from "@/components/ui/notice";
-import { api, ApiError, keys, type NewPassword, type Person, type Role } from "@/lib/api";
+import { api, ApiError, keys, type AccountState, type NewPassword, type Person, type Role } from "@/lib/api";
 import { formatTime, ROLE, roleNames } from "@/lib/labels";
 
 const ROLES = Object.keys(ROLE) as Role[];
@@ -74,10 +74,13 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
   // A role that waits for a manager counts as ticked, so other changes don't take the request back.
   const ticked = [...person.roles, ...waiting.map((request) => request.role)];
 
-  function turnOff() {
-    if (window.confirm(`Turn off ${person.name}'s account? They will be signed out now.`)) {
-      update.mutate({ ...person, roles: ticked, is_active: false });
-    }
+  function change(state: AccountState) {
+    const question = {
+      ACTIVE: `Turn ${person.name}'s account back on? They can sign in again, with the roles ticked here.`,
+      SUSPENDED: `Suspend ${person.name}? They will be signed out now and can't sign in. Links their clients have keep working.`,
+      OFF: `Turn off ${person.name}'s account? They can't sign in after this.`,
+    }[state];
+    if (window.confirm(question)) update.mutate({ ...person, roles: ticked, state });
   }
   function newPassword() {
     if (window.confirm(`Make a new password for ${person.name}? The old one stops working now.`)) reset.mutate();
@@ -90,7 +93,8 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
           <p className="break-words font-medium">
             {person.name}
             {own && <span className="font-normal text-muted"> (you)</span>}
-            {!person.is_active && <span className="font-normal text-warn"> (turned off)</span>}
+            {person.state === "SUSPENDED" && <span className="font-normal text-warn"> (suspended)</span>}
+            {person.state === "OFF" && <span className="font-normal text-muted"> (turned off)</span>}
           </p>
           <p className="break-all text-sm text-muted">{person.email}</p>
         </div>
@@ -108,13 +112,18 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
             <Button variant="quiet" disabled={busy} onClick={newPassword}>
               New password
             </Button>
-            {person.is_active ? (
-              <Button variant="quiet" disabled={busy} onClick={turnOff}>
-                Turn off
+            {person.state === "ACTIVE" ? (
+              <Button variant="quiet" disabled={busy} onClick={() => change("SUSPENDED")}>
+                Suspend
               </Button>
             ) : (
-              <Button variant="quiet" disabled={busy} onClick={() => update.mutate({ ...person, roles: ticked, is_active: true })}>
+              <Button variant="quiet" disabled={busy} onClick={() => change("ACTIVE")}>
                 Turn on
+              </Button>
+            )}
+            {person.state !== "OFF" && (
+              <Button variant="quiet" disabled={busy} onClick={() => change("OFF")}>
+                Turn off
               </Button>
             )}
           </div>

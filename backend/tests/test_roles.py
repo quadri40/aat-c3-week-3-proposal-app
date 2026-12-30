@@ -104,7 +104,7 @@ def test_each_combination_can_do_exactly_what_its_roles_can(draft, give, sign_in
 def test_someone_with_proposals_can_gain_roles_but_not_stop_selling(sign_in, users, db):
     sign_in("sales").post("/api/proposals", json={"intake": INTAKE})
     admin, path = sign_in("admin"), f"/api/admin/people/{users['sales'].id}"
-    body = {"name": "sales", "is_active": True}
+    body = {"name": "sales", "state": "ACTIVE"}
     more = admin.put(path, json=body | {"roles": ["ADMIN", "SALESPERSON"]})
     assert more.json()["roles"] == ["SALESPERSON", "ADMIN"]
     entry = db.scalar(select(AuditEntry).where(AuditEntry.event == "people.changed"))
@@ -117,6 +117,6 @@ def test_someone_with_proposals_can_gain_roles_but_not_stop_selling(sign_in, use
 def test_saving_the_same_roles_in_another_order_signs_nobody_out(give, sign_in, users):
     give("sales", Role.SALESPERSON, Role.APPROVER)
     sales = sign_in("sales")
-    body = {"name": "sales", "is_active": True, "roles": ["APPROVER", "SALESPERSON"]}
+    body = {"name": "sales", "state": "ACTIVE", "roles": ["APPROVER", "SALESPERSON"]}
     assert sign_in("admin").put(f"/api/admin/people/{users['sales'].id}", json=body).status_code == 200
     assert sales.get("/api/auth/me").status_code == 200

@@ -32,7 +32,7 @@
 | Salesperson | Write, submit and send their own proposals |
 | Approver | Approve any submitted proposal except their own |
 | Manager | Read every submitted proposal, move proposals between salespeople, turn off client links, and confirm new approvers and managers. Can't open drafts |
-| Admin | Manage people, AI models and the company library. Admins can't see proposals |
+| Admin | Add, suspend and turn off accounts, and manage AI models and the company library. Admins can't see proposals |
 
 One person can have several roles.
 
@@ -51,6 +51,7 @@ One person can have several roles.
 | A message with a reference number | Search the server logs for that number |
 | "Generation failed" | Press generate again. Nothing typed is lost |
 | "Delivery uncertain" | Check with the client or in Resend, then tell the app what happened |
+| Someone leaves, or an account may be misused | An Admin suspends it at once. A Manager then moves the open proposals, and the account can be turned off |
 | AI is off | See Admin, AI settings, for spending and each provider's state |
 
 ## Not included

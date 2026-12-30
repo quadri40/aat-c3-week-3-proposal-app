@@ -2,7 +2,7 @@
 
 Checked on 2026-12-29 and 2026-12-30, on one computer. Nothing is deployed yet, and all client data is made up.
 
-- **Automated tests:** 407 backend tests pass. They use a real Postgres database, with stand-ins for the AI and email providers. They also run on every push, but nothing has been pushed yet.
+- **Automated tests:** 418 backend tests pass. They use a real Postgres database, with stand-ins for the AI and email providers. They also run on every push, but nothing has been pushed yet.
 - **Real Claude:** results are saved in `backend/evals/results/`. Names below refer to that folder.
 - **Not tried for real yet:** OpenAI, Voyage and Resend, because their keys aren't set.
 

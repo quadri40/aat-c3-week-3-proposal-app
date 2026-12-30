@@ -15,7 +15,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.models import Role
+from app.models import AccountState, Role
 
 
 def _no_control_chars(value: str) -> str:
@@ -546,7 +546,7 @@ class PersonRequest(BaseModel):
 
 
 class PersonOut(UserOut):
-    is_active: bool
+    state: AccountState
     created_at: datetime
     requests: list[PersonRequest] = []
 
@@ -594,7 +594,7 @@ class PersonIn(BaseModel):
 class PersonUpdate(BaseModel):
     name: RequiredLine
     roles: Roles
-    is_active: bool
+    state: AccountState
 
 
 class NewPassword(BaseModel):

@@ -41,11 +41,14 @@ This is how the app works today. Section 12 holds the agreed replacement, which 
 | Admin | Manage users, model settings and the company library |
 
 - Accounts are seeded, or added by an Admin. There is no public signup. Reviewers get demo credentials.
-- An Admin sees a new password once and passes it on. Turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account.
+- An Admin sees a new password once and passes it on. Suspending or turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account.
 - An Admin asks for the Approver or Manager role, and a Manager who isn't involved confirms it within 7 days. The database insists on two different people. Taking a role away needs only an Admin.
 - The first Manager comes from a command run on the server, which is logged. The name it logs is only what was typed.
 - While the owner is working on a proposal, Managers see only the client, owner, status and history. If it was sent back, Managers and the approver who decided can still read that version, but not the rework.
-- One person can hold any mix of roles. Someone with proposals can gain roles, but must stay a salesperson.
+- One person can hold any mix of roles. Someone with open work can gain roles, but must stay a salesperson.
+- An Admin can suspend anyone else at once. Client links keep working. If the person has open work, Managers get an email, and each proposal is on their home page until it is moved or closed.
+- Turning an account off, or taking Salesperson away, is refused while the person has open work: a proposal not sent yet, or a client link that still works. Sent proposals whose links no longer work don't count, and Managers and Approvers can still read them.
+- Managers can only be turned off, or lose the role, while there is another active Manager. An Admin can't change their own account, so one always remains.
 - Seeing a proposal as an approver never allows changing it, or opening its notes and files. Only its owner can.
 - Nobody can approve a proposal if they have owned it or submitted any revision of it, whatever their roles. The server enforces this. If that leaves no active approver, submitting still works, the salesperson sees a warning, and Managers get an email and an alert on their home page.
 - A Manager can move a proposal to another active salesperson. All its revisions move together, and client links and a waiting approval request carry on. Managers can also turn off any client link.
@@ -211,7 +214,7 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 ## 12. Roles and access policy (agreed 2026-12-30)
 
-**Built so far:** the client contact address, several roles per person, the Manager role with its two-person grants, and transfers. Managers can't yet see sales numbers or the full audit log. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
+**Built so far:** the client contact address, several roles per person, the Manager role with its two-person grants, transfers, and suspending or turning off accounts. Managers can't yet see sales numbers or the full audit log. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
 
 **Roles**
 

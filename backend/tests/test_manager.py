@@ -23,8 +23,8 @@ REQUESTS = "/api/manager/role-requests"
 def ask(sign_in, users):
     """The admin ticks these roles for someone."""
 
-    def make(who, *roles, active=True, admin="admin"):
-        body = {"name": who, "roles": roles, "is_active": active}
+    def make(who, *roles, state="ACTIVE", admin="admin"):
+        body = {"name": who, "roles": roles, "state": state}
         return sign_in(admin).put(f"/api/admin/people/{users[who].id}", json=body)
 
     return make
@@ -140,7 +140,7 @@ def test_unticking_or_turning_off_takes_the_request_back(ask, sign_in, db):
     ask("sales", "SALESPERSON", "APPROVER")  # Saving again doesn't ask twice.
     assert ask("sales", "SALESPERSON").json()["requests"] == []
     ask("sales", "SALESPERSON", "MANAGER")
-    assert ask("sales", "SALESPERSON", "MANAGER", active=False).json()["requests"] == []
+    assert ask("sales", "SALESPERSON", "MANAGER", state="OFF").json()["requests"] == []
     assert sign_in("manager").get(REQUESTS).json() == []
     assert events(db) == ["role.requested", "role.request_cancelled"] * 2
 
@@ -177,7 +177,7 @@ def test_people_are_told_about_roles(ask, sign_in, resend, monkeypatch):  # noqa
 
 def test_the_first_manager_comes_from_the_server(ask, give, db, users, sign_in):  # noqa: F811
     give("manager", Role.SALESPERSON)
-    ask("sales", "SALESPERSON", active=False)
+    ask("sales", "SALESPERSON", state="OFF")
     db.rollback()
     person = server.grant(db, " Sales@test.example", Role.MANAGER, "Ola", "First manager")
     assert person.roles == ["SALESPERSON", "MANAGER"] and person.is_active

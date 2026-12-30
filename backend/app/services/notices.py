@@ -31,6 +31,7 @@ SUBJECTS = {
     "role_confirmed": "A role you asked for was confirmed",
     "role_declined": "A role you asked for was declined",
     "role_removed": "Someone no longer has a role",
+    "account_suspended": "A suspended account has proposals that need a new owner",
 }
 MAX_ATTEMPTS = 5
 
@@ -54,7 +55,7 @@ def _about_proposal(db: Session, job: Job) -> tuple[list[User], str]:
     return list(people), f"{SUBJECTS[about]}:\n{_link(page)}"
 
 
-def _about_role(db: Session, job: Job) -> tuple[list[User], str]:
+def _about_person(db: Session, job: Job) -> tuple[list[User], str]:
     """To the admin who asked, or else to every manager who had no part in it."""
     about, to = job.payload["about"], job.payload["to"]
     subject_id = uuid.UUID(job.payload["user_id"])
@@ -63,10 +64,10 @@ def _about_role(db: Session, job: Job) -> tuple[list[User], str]:
         query = query.where(User.id == uuid.UUID(to))
     else:
         query = query.where(User.with_role(Role.MANAGER), User.id.not_in((job.actor_id, subject_id)))
-    roles = ", ".join(role.capitalize() for role in job.payload["roles"])
-    page = {"role_requested": "/role-requests", "role_removed": "/"}.get(about, "/people")
-    name = db.get_one(User, subject_id).name
-    return list(db.scalars(query)), f"{SUBJECTS[about]}: {name}, {roles}.\n{_link(page)}"
+    pages = {"role_requested": "/role-requests", "role_removed": "/", "account_suspended": "/"}
+    about_whom = [db.get_one(User, subject_id).name, *(role.capitalize() for role in job.payload["roles"])]
+    words = f"{SUBJECTS[about]}: {', '.join(about_whom)}.\n{_link(pages.get(about, '/people'))}"
+    return list(db.scalars(query)), words
 
 
 def _link(path: str) -> str:
@@ -75,7 +76,7 @@ def _link(path: str) -> str:
 
 def notify(db: Session, job: Job) -> None:
     about = job.payload["about"]
-    people, words = (_about_role if about.startswith("role_") else _about_proposal)(db, job)
+    people, words = (_about_person if "user_id" in job.payload else _about_proposal)(db, job)
     if get_settings().email_mode == "disabled":
         people = []
     db.commit()

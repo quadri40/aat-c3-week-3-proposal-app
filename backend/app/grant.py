@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.lifecycle import record
-from app.models import RequestState, Role, RoleRequest, User
+from app.models import AccountState, RequestState, Role, RoleRequest, User
 from app.services.auth import sign_out
 from app.services.role_requests import lock_people
 
@@ -28,7 +28,7 @@ def grant(db: Session, email: str, role: Role, by: str, reason: str) -> User | N
     if person is None:
         return None
     person.roles = [*person.roles, role]
-    person.is_active = True
+    person.state = AccountState.ACTIVE
     db.execute(
         update(RoleRequest)
         .where(

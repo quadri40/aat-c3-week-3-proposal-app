@@ -33,6 +33,14 @@ class Role(enum.StrEnum):
     ADMIN = "ADMIN"
 
 
+class AccountState(enum.StrEnum):
+    ACTIVE = "ACTIVE"
+    # Locked out at once. What they were working on is still theirs.
+    SUSPENDED = "SUSPENDED"
+    # Locked out, with nothing left open.
+    OFF = "OFF"
+
+
 class Status(enum.StrEnum):
     DRAFT = "DRAFT"
     EXTRACTING = "EXTRACTING"
@@ -106,11 +114,24 @@ class User(Base):
     email: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
     password_hash: Mapped[str]
-    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # Whether they can sign in. `state` is the way to change it.
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"), default=True)
+    is_suspended: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = _now()
     # Unused since people can have several roles. A later migration drops it.
     old_role: Mapped[str | None] = mapped_column("role", deferred=True)
     held: Mapped[list["UserRole"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def state(self) -> AccountState:
+        if self.is_active:
+            return AccountState.ACTIVE
+        return AccountState.SUSPENDED if self.is_suspended else AccountState.OFF
+
+    @state.setter
+    def state(self, state: AccountState) -> None:
+        self.is_active = state == AccountState.ACTIVE
+        self.is_suspended = state == AccountState.SUSPENDED
 
     @property
     def roles(self) -> list[Role]:

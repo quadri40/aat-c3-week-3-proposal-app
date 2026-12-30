@@ -50,6 +50,7 @@ export const REASON: Record<string, { label: string; tone: Tone }> = {
   delivery_uncertain: { label: "Check whether the client got it", tone: "danger" },
   bounced: { label: "The email didn't reach the client", tone: "danger" },
   no_approver: { label: "Nobody can approve this", tone: "danger" },
+  owner_away: { label: "Its owner can't work on it. Move it", tone: "danger" },
   changes_requested: { label: "The approver asked for changes", tone: "warn" },
   generation_failed: { label: "The draft wasn't generated", tone: "warn" },
   notes_failed: { label: "The call notes weren't read", tone: "warn" },

@@ -51,7 +51,7 @@ def sync(db: Session, admin: User, person: User, wanted: Iterable[Role]) -> None
             request.state = RequestState.CANCELLED
             _log(db, "role.request_cancelled", request, admin.id)
     db.flush()  # The old ones first: only one may wait for each role.
-    if missing and not _can_confirm(db, admin, person):
+    if missing and not another_manager(db, admin, person):
         raise _problem(
             "NO_MANAGER",
             "There is no other manager to confirm this. Someone with server access must give the role.",
@@ -65,9 +65,9 @@ def sync(db: Session, admin: User, person: User, wanted: Iterable[Role]) -> None
         _tell(db, "role_requested", person, [role], admin.id)
 
 
-def _can_confirm(db: Session, admin: User, person: User) -> bool:
+def another_manager(db: Session, *besides: User) -> bool:
     managers = select(User.id).where(
-        User.with_role(Role.MANAGER), User.is_active, User.id.not_in((admin.id, person.id))
+        User.with_role(Role.MANAGER), User.is_active, User.id.not_in([person.id for person in besides])
     )
     return db.scalar(managers.limit(1)) is not None
 
@@ -91,6 +91,10 @@ def _tell(
 
 def tell_removed(db: Session, admin: User, person: User, roles: list[Role]) -> None:
     _tell(db, "role_removed", person, roles, admin.id)
+
+
+def tell_suspended(db: Session, admin: User, person: User) -> None:
+    _tell(db, "account_suspended", person, [], admin.id)
 
 
 def list_open(db: Session, manager: User) -> list[RoleRequestOut]:
@@ -141,7 +145,7 @@ def decide(db: Session, manager: User, request_id: uuid.UUID, body: RoleDecision
         )
     person = db.get_one(User, request.user_id, populate_existing=True, with_for_update=True)
     if confirmed and not person.is_active:
-        raise _problem("ACCOUNT_OFF", "This account has been turned off.")
+        raise _problem("ACCOUNT_OFF", "This account is suspended or turned off.")
     request.state = RequestState.CONFIRMED if confirmed else RequestState.DECLINED
     request.decided_by, request.decided_at = manager.id, datetime.now(UTC)
     request.reason = body.reason or None

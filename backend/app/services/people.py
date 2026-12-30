@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.lifecycle import record
-from app.models import Proposal, RequestState, Role, RoleRequest, User
+from app.models import AccountState, RequestState, Role, RoleRequest, User
 from app.schemas import NewPassword, PersonIn, PersonOut, PersonRequest, PersonUpdate
-from app.services import role_requests
+from app.services import leavers, role_requests
 from app.services.auth import hash_password, sign_out
 
 # How long an admin still sees that a role was declined, and why.
@@ -74,7 +74,6 @@ def add(db: Session, admin: User, details: PersonIn) -> NewPassword:
         name=details.name,
         roles=details.roles.difference(role_requests.CONTROLLED),
         password_hash=hash_password(password),
-        is_active=True,
     )
     db.add(person)
     try:
@@ -101,6 +100,26 @@ def _other(db: Session, admin: User, person_id: uuid.UUID) -> User:
     return person
 
 
+def _check_nothing_is_lost(db: Session, person: User, given: list[Role], turns_off: bool) -> None:
+    """Suspending is always possible. Turning off, or taking a role away, mustn't leave work with nobody.
+
+    The last admin needs no check: only an active admin gets here, and never for their own account.
+    """
+    instead = " You can suspend the account for now." if turns_off and person.is_active else ""
+    if Role.MANAGER in person.roles and (turns_off or Role.MANAGER not in given):
+        if not role_requests.another_manager(db, person):
+            raise _problem(
+                "LAST_MANAGER", f"There is no other active manager. Someone must become one first.{instead}"
+            )
+    stops_selling = Role.SALESPERSON in person.roles and Role.SALESPERSON not in given
+    if (turns_off or stops_selling) and leavers.has_unfinished(db, person):
+        raise _problem(
+            "HAS_PROPOSALS",
+            "This person has proposals that aren't sent yet, or client links that still work. "
+            f"A manager must move the proposals to someone else, or turn off the links, first.{instead}",
+        )
+
+
 def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate) -> PersonOut:
     """Roles are given and taken at once, except the two that a manager must confirm first."""
     person = _other(db, admin, person_id)
@@ -108,13 +127,9 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
     given = [r for r in Role if r in details.roles and (r in held or r not in role_requests.CONTROLLED)]
     after = details.model_dump() | {"roles": given}
     changed = sorted(name for name, value in after.items() if getattr(person, name) != value)
-    stops_selling = Role.SALESPERSON in held and Role.SALESPERSON not in given
-    if stops_selling and db.scalar(select(Proposal.id).where(Proposal.owner_id == person.id).limit(1)):
-        # Only salespeople can open their proposals, so these would be out of everybody's reach.
-        raise _problem(
-            "HAS_PROPOSALS",
-            "This person has proposals, so they must stay a salesperson until a manager moves them all.",
-        )
+    turns_off = details.state == AccountState.OFF and person.state != AccountState.OFF
+    _check_nothing_is_lost(db, person, given, turns_off)
+    suspends = details.state == AccountState.SUSPENDED and person.state != AccountState.SUSPENDED
     if changed:
         for name in changed:
             setattr(person, name, after[name])
@@ -128,11 +143,13 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
                 "user_id": str(person.id),
                 "changed": changed,
                 "roles": person.roles,
-                "is_active": person.is_active,
+                "state": person.state,
             },
         )
     if removed := [role for role in held if role not in given]:
         role_requests.tell_removed(db, admin, person, removed)
+    if suspends and leavers.has_unfinished(db, person):
+        role_requests.tell_suspended(db, admin, person)
     role_requests.sync(db, admin, person, details.roles if person.is_active else [])
     return _saved(db, person)
 

@@ -323,8 +323,11 @@ export interface AiSettings {
   simulated: boolean;
 }
 
+/** Suspended is immediate. Off means nothing was left open. Neither can sign in. */
+export type AccountState = "ACTIVE" | "SUSPENDED" | "OFF";
+
 export interface Person extends User {
-  is_active: boolean;
+  state: AccountState;
   created_at: string;
   /** Roles a manager must confirm first, or declined lately. */
   requests: {
@@ -505,8 +508,8 @@ export const api = {
   people: () => request<Person[]>("GET", "/admin/people"),
   addPerson: (details: Pick<Person, "email" | "name" | "roles">) =>
     request<NewPassword>("POST", "/admin/people", details),
-  updatePerson: ({ id, name, roles, is_active }: Pick<Person, "id" | "name" | "roles" | "is_active">) =>
-    request<Person>("PUT", `/admin/people/${id}`, { name, roles, is_active }),
+  updatePerson: ({ id, name, roles, state }: Pick<Person, "id" | "name" | "roles" | "state">) =>
+    request<Person>("PUT", `/admin/people/${id}`, { name, roles, state }),
   roleRequests: () => request<RoleRequest[]>("GET", "/manager/role-requests"),
   decideRole: (id: string, decision: "confirm" | "decline", reason: string) =>
     request<RoleRequest[]>("POST", `/manager/role-requests/${id}/decision`, { decision, reason }),

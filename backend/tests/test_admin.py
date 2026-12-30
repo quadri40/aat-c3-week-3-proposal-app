@@ -46,7 +46,7 @@ def test_only_admins_get_in(sign_in, users, who):
         client.put("/api/admin/ai/generation", json=CHOICE),
         client.get("/api/admin/people"),
         client.post("/api/admin/people", json=new),
-        client.put(person, json={"name": "x", "roles": ["ADMIN"], "is_active": True}),
+        client.put(person, json={"name": "x", "roles": ["ADMIN"], "state": "ACTIVE"}),
         client.post(f"{person}/password"),
     ]
     assert {r.status_code for r in calls} == {403 if who else 401}
@@ -140,11 +140,11 @@ def test_bad_accounts_are_refused(admin):
 def test_turning_off_an_account_signs_the_person_out_at_once(admin, sign_in, users):
     sales = sign_in("sales")
     url = f"/api/admin/people/{users['sales'].id}"
-    off = admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "is_active": False})
-    assert off.json()["is_active"] is False
+    off = admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "state": "OFF"})
+    assert off.json()["state"] == "OFF"
     assert sales.get("/api/proposals").status_code == 401
     # Turning it back on doesn't bring the old session back.
-    admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "is_active": True})
+    admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "state": "ACTIVE"})
     assert sales.get("/api/proposals").status_code == 401
 
 
@@ -158,13 +158,13 @@ def test_a_new_password_replaces_the_old_one_and_its_sessions(admin, sign_in, us
 
 def test_admins_cannot_lock_themselves_out(admin, users):
     url = f"/api/admin/people/{users['admin'].id}"
-    r = admin.put(url, json={"name": "admin", "roles": ["SALESPERSON"], "is_active": True})
+    r = admin.put(url, json={"name": "admin", "roles": ["SALESPERSON"], "state": "ACTIVE"})
     assert r.json()["error"]["code"] == "OWN_ACCOUNT"
     assert admin.post(f"{url}/password").json()["error"]["code"] == "OWN_ACCOUNT"
 
 
 def test_nobody_stops_being_a_salesperson_while_the_person_has_proposals(admin, sign_in, users):
-    body = {"name": "sales", "roles": ["ADMIN"], "is_active": True}
+    body = {"name": "sales", "roles": ["ADMIN"], "state": "ACTIVE"}
     sign_in("sales").post("/api/proposals", json={"intake": INTAKE})
     r = admin.put(f"/api/admin/people/{users['sales'].id}", json=body)
     assert r.json()["error"]["code"] == "HAS_PROPOSALS"

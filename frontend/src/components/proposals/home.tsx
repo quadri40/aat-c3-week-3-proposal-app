@@ -105,7 +105,7 @@ function NeedsAttention({ items, showOwner }: { items: Attention[]; showOwner: b
   const row = (item: Attention) => {
     const reason = REASON[item.reason] ?? { label: "Needs a look", tone: "warn" as const };
     return (
-      <li key={item.proposal_id}>
+      <li key={`${item.proposal_id} ${item.reason}`}>
         <Link
           href={`/proposals/${item.proposal_id}`}
           className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 hover:bg-canvas"
