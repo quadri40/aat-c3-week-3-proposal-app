@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import type { Currency, Intake } from "@/lib/api";
+import type { Intake } from "@/lib/api";
 import type { IntakeField } from "@/lib/labels";
-import { BLANK, CURRENCIES, previewTotal, totalPercent, type RowField } from "@/lib/offer";
+import { BLANK, type RowField } from "@/lib/offer";
 import type { FieldErrors } from "./use-proposal-draft";
 
-interface OfferFieldsProps {
+export interface OfferFieldsProps {
   intake: Intake;
   errors: FieldErrors;
   onChange: <Name extends IntakeField>(field: Name, value: Intake[Name]) => void;
@@ -15,7 +14,7 @@ interface OfferFieldsProps {
   quote?: string;
 }
 
-function Quote({ quote, ask }: { quote?: string; ask: string }) {
+export function Quote({ quote, ask }: { quote?: string; ask: string }) {
   if (!quote) return null;
   return (
     <Notice tone="info" title="Your call notes say:">
@@ -25,7 +24,7 @@ function Quote({ quote, ask }: { quote?: string; ask: string }) {
   );
 }
 
-interface Column {
+export interface Column {
   part: string;
   label: string;
   width: string;
@@ -47,7 +46,7 @@ interface RowsProps {
 }
 
 /** A small table of inputs. Wraps to one input per line on a phone. */
-function Rows({ field, title, noun, max, columns, intake, errors, onChange, children }: RowsProps) {
+export function Rows({ field, title, noun, max, columns, intake, errors, onChange, children }: RowsProps) {
   // Every kind of row is a set of named texts and numbers, so one editor serves them all.
   const rows = intake[field] as unknown as Record<string, string | number | null>[];
   const save = (next: Record<string, string | number | null>[]) => onChange(field, next as unknown as Intake[RowField]);
@@ -128,73 +127,6 @@ export function TimelineFields({ intake, errors, onChange, quote }: OfferFieldsP
           { part: "name", label: "Stage", width: "sm:w-52", placeholder: "Discovery" },
           { part: "outcome", label: "Ends with", width: "sm:w-auto sm:flex-1", placeholder: "Ends with, such as an agreed plan" },
         ]}
-        intake={intake}
-        errors={errors}
-        onChange={onChange}
-      />
-    </>
-  );
-}
-
-export function PriceFields({ intake, errors, onChange, quote }: OfferFieldsProps) {
-  const total = previewTotal(intake);
-  const percent = totalPercent(intake.payments);
-  const price: Column[] = [
-    { part: "description", label: "Item", width: "sm:w-auto sm:flex-1" },
-    { part: "amount", label: "Amount", width: "sm:w-40" },
-  ];
-  return (
-    <>
-      <Quote quote={quote} ask="Enter the figures below. We don't do that for you, so nothing is misread." />
-      <Field label="Currency" error={errors.currency}>
-        {(control) => (
-          <select
-            {...control}
-            name="currency"
-            value={intake.currency}
-            onChange={(event) => onChange("currency", event.target.value as Currency)}
-          >
-            <option value="">Choose a currency</option>
-            {Object.entries(CURRENCIES).map(([code, { label }]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Rows field="price_items" title="Prices" noun="price" max={30} columns={price} intake={intake} errors={errors} onChange={onChange}>
-        {total && (
-          <p className="text-sm" aria-live="polite">
-            Total: <span className="font-semibold tabular-nums">{total}</span>
-          </p>
-        )}
-      </Rows>
-      <Rows
-        field="payments"
-        title="Payments"
-        noun="payment"
-        max={12}
-        columns={[
-          { part: "percent", label: "Percent", width: "sm:w-28", numeric: true },
-          { part: "trigger", label: "When it's due", width: "sm:w-auto sm:flex-1", placeholder: "When it's due, such as on signing" },
-        ]}
-        intake={intake}
-        errors={errors}
-        onChange={onChange}
-      >
-        {intake.payments.length > 0 && (
-          <p className={`text-sm ${percent === 100 ? "" : "text-warn"}`} aria-live="polite">
-            {percent === 100 ? "Adds up to 100%" : `Adds up to ${percent}%. It needs to be 100%.`}
-          </p>
-        )}
-      </Rows>
-      <Rows
-        field="support_items"
-        title="Optional support (not in the total)"
-        noun="option"
-        max={10}
-        columns={price}
         intake={intake}
         errors={errors}
         onChange={onChange}

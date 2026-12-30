@@ -461,7 +461,7 @@ export const keys = {
   me: ["me"] as const,
   /** Also the start of every list's key, and the dashboard's, so one change refreshes them all. */
   proposals: ["proposals"] as const,
-  proposalList: (view: ListView, words: string) => ["proposals", "list", view, words] as const,
+  proposalList: (view: ListView, words: string, offset: number) => ["proposals", "list", view, words, offset] as const,
   dashboard: ["proposals", "dashboard"] as const,
   proposal: (id: string) => ["proposal", id] as const,
   history: (id: string) => ["history", id] as const,

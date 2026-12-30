@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useUser } from "@/components/signed-in";
 import { Button, buttonClass } from "@/components/ui/button";
+import { Chevron } from "@/components/ui/chevron";
 import { FailureNotice } from "@/components/ui/notice";
 import { Badge } from "@/components/ui/status-badge";
 import { api, keys, type Attention, type Dashboard } from "@/lib/api";
@@ -71,8 +72,32 @@ function Overview({ showOwner }: { showOwner: boolean }) {
 }
 
 const SHOWN = 6;
+const CLOSED_KEY = "attention-closed";
+
+/** Remembered in this browser. Storage can be blocked, and then the list just starts open. */
+function useAttentionOpen() {
+  // Read straight away: this only renders once the dashboard has loaded, so never on the server.
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(CLOSED_KEY) === null;
+    } catch {
+      return true;
+    }
+  });
+  function toggle() {
+    setOpen(!open);
+    try {
+      if (open) localStorage.setItem(CLOSED_KEY, "1");
+      else localStorage.removeItem(CLOSED_KEY);
+    } catch {
+      // Not remembered, but it still opens and closes.
+    }
+  }
+  return [open, toggle] as const;
+}
 
 function NeedsAttention({ items, showOwner }: { items: Attention[]; showOwner: boolean }) {
+  const [open, toggle] = useAttentionOpen();
   const row = (item: Attention) => {
     const reason = REASON[item.reason] ?? { label: "Needs a look", tone: "warn" as const };
     return (
@@ -98,18 +123,33 @@ function NeedsAttention({ items, showOwner }: { items: Attention[]; showOwner: b
   return (
     <section aria-labelledby="attention" className="space-y-3">
       <h2 id="attention" className="text-lg font-semibold">
-        Needs attention{items.length > 0 && ` (${items.length})`}
+        {items.length === 0 ? (
+          "Needs attention"
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="attention-list"
+            onClick={toggle}
+            className="flex min-h-10 w-full items-center justify-between gap-3 text-left"
+          >
+            Needs attention ({items.length})
+            <Chevron open={open} />
+          </button>
+        )}
       </h2>
       {items.length === 0 ? (
         <p className="text-sm text-muted">Nothing right now.</p>
       ) : (
-        <ul className={list}>{items.slice(0, SHOWN).map(row)}</ul>
-      )}
-      {items.length > SHOWN && (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium text-brand">Show {items.length - SHOWN} more</summary>
-          <ul className={`mt-3 ${list}`}>{items.slice(SHOWN).map(row)}</ul>
-        </details>
+        <div id="attention-list" hidden={!open} className="space-y-3">
+          <ul className={list}>{items.slice(0, SHOWN).map(row)}</ul>
+          {items.length > SHOWN && (
+            <details>
+              <summary className="cursor-pointer text-sm font-medium text-brand">Show {items.length - SHOWN} more</summary>
+              <ul className={`mt-3 ${list}`}>{items.slice(SHOWN).map(row)}</ul>
+            </details>
+          )}
+        </div>
       )}
     </section>
   );

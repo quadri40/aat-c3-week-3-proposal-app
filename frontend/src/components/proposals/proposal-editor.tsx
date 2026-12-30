@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Files } from "@/components/files";
 import { useUser } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
 import { FailureNotice, Notice } from "@/components/ui/notice";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { ApiError } from "@/lib/api";
 import { DraftView } from "./draft-view";
 import { HistoryView } from "./history-view";
 import { CallNotes } from "./call-notes";
-import { Group, IntakeForm } from "./intake-form";
+import { Group } from "./form-section";
+import { IntakeForm } from "./intake-form";
 import { LockedView } from "./locked-view";
 import { useProposalDraft } from "./use-proposal-draft";
 import { WorkflowPanel } from "./workflow-panel";
@@ -24,6 +26,12 @@ export function ProposalEditor({ id }: { id?: string }) {
   const { proposal, query } = draft;
   const formRef = useRef<HTMLFormElement>(null);
   const [chosenView, setChosenView] = useState<View | null>(null);
+
+  // The server refused a field. Its section is open by now, so take the user there.
+  const refused = draft.error instanceof ApiError && draft.error.detail.fields?.length ? draft.error : null;
+  useEffect(() => {
+    if (refused) formRef.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+  }, [refused]);
 
   if (id && query.error && !proposal) {
     return (
@@ -186,7 +194,7 @@ export function ProposalEditor({ id }: { id?: string }) {
         ref={formRef}
         noValidate
         hidden={view !== "details"}
-        className="space-y-8"
+        className="space-y-6"
         onSubmit={(event) => {
           event.preventDefault();
           generate();
@@ -196,7 +204,10 @@ export function ProposalEditor({ id }: { id?: string }) {
         <IntakeForm
           intake={draft.intake}
           errors={draft.fieldErrors}
+          editable={editable}
           disabled={formLocked}
+          isNew={!proposal}
+          checking={toCheck !== null}
           onChange={draft.change}
           extraction={extraction}
           changed={draft.changed}

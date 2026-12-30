@@ -172,5 +172,8 @@ export function formatHours(hours: number): string {
   return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 }
 
+/** Short enough for a table. */
+export const formatDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(iso));
+
 export const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(iso));

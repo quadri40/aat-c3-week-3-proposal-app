@@ -173,6 +173,14 @@ The first drafts read well but left out what a client needs to say yes, and what
 - Milestones count from the start of the work, because calendar dates go wrong when signing is late.
 - An offer is open for up to 30 days from submission, the same as the client's link. The date is part of the approved text, and an offer that has ended can't be sent.
 
+**The details form**
+
+- Four sections that open and close: client and call, needs and solution, timeline, pricing. Each shows a one-line summary, and whether it still has something needed to generate or before approval. A section opens by itself when it has an error or details from call notes to check.
+- Rarely used fields sit behind a button until wanted, and always show when they hold something.
+- Two pricing types: a fixed price, or a range or price not fixed yet. Switching takes the other type's figures out of the proposal, and keeps them only until the page is closed.
+- Payments start from a structure (all upfront, deposit and balance, by milestone, or custom) and stay editable. By milestone fills them in once, so a later milestone change never alters payment terms.
+- Neither choice is saved. Both are worked out from the figures, so they can't disagree with them.
+
 **Checking the AI's suggestions**
 
 - The salesperson ticks "I've checked this" on the scope, the approach, and what we need from the client. All three are needed before submitting. Changing the text clears the tick, and the approver sees who checked.
@@ -185,6 +193,7 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 - It starts with what needs action and why, then a few numbers, then search and filters. Admins see none of it.
 - Values in different currencies are never added together. The win rate always shows its counts. Only the latest sent revision counts.
+- Proposals are a table of 25 to a page, most recently changed first, so the page stays short however many there are.
 - Search words stay out of the page's address, because they are often a client's name.
 
 **Proposals from before this change**
