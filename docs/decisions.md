@@ -40,8 +40,10 @@ This is how the app works today. Section 12 holds the agreed replacement, which 
 | Admin | Manage users, model settings and the company library |
 
 - Accounts are seeded, or added by an Admin. There is no public signup. Reviewers get demo credentials.
-- An Admin sees a new password once and passes it on. Turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account, and a role can't change once the person has proposals.
-- Nobody can approve their own proposal. The server enforces this.
+- An Admin sees a new password once and passes it on. Turning off an account, changing its role or resetting its password signs that person out. Admins can't change their own account.
+- One person can hold any mix of roles. Someone with proposals can gain roles, but must stay a salesperson.
+- Seeing a proposal as an approver never allows changing it, or opening its notes and files. Only its owner can.
+- Nobody can approve their own proposal, whatever their roles. The server enforces this.
 - Approvers are alerted by email. Approval does not send; the owning salesperson presses Send.
 
 ## 4. Proposal lifecycle
@@ -204,7 +206,7 @@ The first drafts read well but left out what a client needs to say yes, and what
 
 ## 12. Roles and access policy (agreed 2026-12-30)
 
-**Built so far:** the client contact address. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
+**Built so far:** the client contact address, and several roles per person. Everything else here is still to come, and once built it replaces section 3. It is for one small company, up to about 15 users, with no teams, separate companies, custom roles or approval tiers.
 
 **Roles**
 

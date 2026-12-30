@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.models import Delivery, DeliveryState, Proposal, Role, Status, Submission, SubmissionState, User
 from app.schemas import CheckOut, ContentOut, DeliveryOut, Intake, OutcomeOut, ProposalOut, SubmissionOut
 from app.services import files
-from app.services.access import latest_content, latest_submission
+from app.services.access import latest_content, latest_submission, owns
 
 
 def link_active(delivery: Delivery) -> bool:
@@ -23,11 +23,10 @@ def link_active(delivery: Delivery) -> bool:
 
 def actions(user: User, proposal: Proposal, submission: Submission | None) -> list[str]:
     status = Status(proposal.status)
-    if user.role == Role.APPROVER:
-        own = proposal.owner_id == user.id or (submission and submission.submitted_by == user.id)
-        return ["decide"] if status == Status.PENDING_APPROVAL and not own else []
-    if user.role != Role.SALESPERSON or proposal.owner_id != user.id:
-        return []
+    if not owns(user, proposal):
+        involved = submission and user.id in (proposal.owner_id, submission.submitted_by)
+        can_decide = Role.APPROVER in user.roles and status == Status.PENDING_APPROVAL and not involved
+        return ["decide"] if can_decide else []
     rules = {
         "edit_details": status in lifecycle.DETAILS_EDITABLE,
         "extract": Status.EXTRACTING in lifecycle.ALLOWED[status],
@@ -64,7 +63,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         version=proposal.version,
         intake=intake,
         failure=proposal.failure,
-        extraction=proposal.extraction if proposal.owner_id == user.id else None,
+        extraction=proposal.extraction if owns(user, proposal) else None,
         content=ContentOut(
             number=latest.number,
             sections=latest.sections["items"],
@@ -80,6 +79,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         if latest
         else None,
         owner_name=names[proposal.owner_id],
+        own=owns(user, proposal),
         revision=proposal.revision,
         actions=actions(user, proposal, submission),
         blockers=content.blockers(latest.sections["items"], proposal.checks, get_settings().email_contact)

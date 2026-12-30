@@ -47,7 +47,7 @@ export function ProposalEditor({ id }: { id?: string }) {
     );
   }
   if (id && !proposal) return <p className="text-muted">Loading…</p>;
-  if (!proposal && user.role !== "SALESPERSON") {
+  if (!proposal && !user.roles.includes("SALESPERSON")) {
     return <Notice tone="warn" title="Only salespeople can create proposals" />;
   }
 
@@ -213,7 +213,7 @@ export function ProposalEditor({ id }: { id?: string }) {
           changed={draft.changed}
           onSettle={draft.settle}
         >
-          {user.role === "SALESPERSON" && (
+          {(!proposal || proposal.own) && (
             <>
               <Group title="Call notes (optional)">
                 <CallNotes

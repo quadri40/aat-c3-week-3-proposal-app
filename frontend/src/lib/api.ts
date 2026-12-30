@@ -4,7 +4,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  role: Role;
+  roles: Role[];
 }
 
 export type Currency = "" | "USD" | "GBP" | "EUR" | "NGN";
@@ -204,6 +204,8 @@ export interface Proposal {
     search_limited: boolean;
   } | null;
   owner_name: string;
+  /** Whether it is this user's. They may also see others' as an approver. */
+  own: boolean;
   revision: number;
   actions: Action[];
   blockers: string[];
@@ -451,10 +453,10 @@ export const api = {
   aiSettings: () => request<AiSettings>("GET", "/admin/ai"),
   changeModel: (task: AiTask, choice: ModelChoice) => request<AiSettings>("PUT", `/admin/ai/${task}`, choice),
   people: () => request<Person[]>("GET", "/admin/people"),
-  addPerson: (details: Pick<Person, "email" | "name" | "role">) =>
+  addPerson: (details: Pick<Person, "email" | "name" | "roles">) =>
     request<NewPassword>("POST", "/admin/people", details),
-  updatePerson: ({ id, name, role, is_active }: Person) =>
-    request<Person>("PUT", `/admin/people/${id}`, { name, role, is_active }),
+  updatePerson: ({ id, name, roles, is_active }: Person) =>
+    request<Person>("PUT", `/admin/people/${id}`, { name, roles, is_active }),
   resetPassword: (id: string) => request<NewPassword>("POST", `/admin/people/${id}/password`),
   clientPdf: (token: string) => `/public/proposals/${token}/pdf`,
 };

@@ -15,6 +15,8 @@ from pydantic import (
     StringConstraints,
 )
 
+from app.models import Role
+
 
 def _no_control_chars(value: str) -> str:
     if any(ord(c) < 32 and c not in "\n\t\r" for c in value):
@@ -139,7 +141,7 @@ class UserOut(BaseModel):
     id: UUID
     email: str
     name: str
-    role: str
+    roles: list[Role]
 
 
 class ProposalCreate(BaseModel):
@@ -394,6 +396,8 @@ class ProposalOut(BaseModel):
     extraction: ExtractionOut | None
     content: ContentOut | None
     owner_name: str
+    # Whether it is this user's. They may also see others' as an approver.
+    own: bool
     revision: int
     # What this user may do right now. The server checks again on every request.
     actions: list[str]
@@ -509,15 +513,18 @@ class PersonOut(UserOut):
     created_at: datetime
 
 
+Roles = Annotated[set[Role], Field(min_length=1)]
+
+
 class PersonIn(BaseModel):
     email: EmailStr
     name: RequiredLine
-    role: Literal["SALESPERSON", "APPROVER", "ADMIN"]
+    roles: Roles
 
 
 class PersonUpdate(BaseModel):
     name: RequiredLine
-    role: Literal["SALESPERSON", "APPROVER", "ADMIN"]
+    roles: Roles
     is_active: bool
 
 

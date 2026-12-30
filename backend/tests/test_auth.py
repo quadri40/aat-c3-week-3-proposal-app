@@ -14,7 +14,7 @@ def attempt(client, email="sales@test.example", password="wrong"):
 
 def test_session_lifecycle(sign_in):
     client = sign_in("sales")
-    assert client.get("/api/auth/me").json()["role"] == "SALESPERSON"
+    assert client.get("/api/auth/me").json()["roles"] == ["SALESPERSON"]
     cookie = client.cookies["session"]
     assert client.post("/api/auth/logout").status_code == 204
     # The old token is dead on the server, not only cleared in the browser.

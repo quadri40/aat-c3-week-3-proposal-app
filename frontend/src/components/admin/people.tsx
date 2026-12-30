@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FailureNotice, Notice } from "@/components/ui/notice";
 import { api, ApiError, keys, type NewPassword, type Person, type Role } from "@/lib/api";
-import { ROLE } from "@/lib/labels";
+import { ROLE, roleNames } from "@/lib/labels";
 
 const ROLES = Object.keys(ROLE) as Role[];
 
@@ -91,22 +91,16 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
           <p className="break-all text-sm text-muted">{person.email}</p>
         </div>
         {own ? (
-          <span className="text-sm text-muted">{ROLE[person.role]}. Another admin can change your account.</span>
+          <span className="text-sm text-muted">{roleNames(person.roles)}. Another admin can change your account.</span>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label={`Role of ${person.name}`}
-              className="min-h-10 rounded-md border border-field bg-surface px-3 text-sm"
-              value={person.role}
+            <Roles
+              legend={`Roles of ${person.name}`}
+              legendHidden
+              value={person.roles}
               disabled={busy}
-              onChange={(event) => update.mutate({ ...person, role: event.target.value as Role })}
-            >
-              {ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {ROLE[role]}
-                </option>
-              ))}
-            </select>
+              onChange={(roles) => update.mutate({ ...person, roles })}
+            />
             <Button variant="quiet" disabled={busy} onClick={newPassword}>
               New password
             </Button>
@@ -128,7 +122,41 @@ function PersonRow({ person, onPassword }: { person: Person; onPassword: (made: 
   );
 }
 
-const BLANK = { name: "", email: "", role: "SALESPERSON" as Role };
+interface RolesProps {
+  legend: string;
+  legendHidden?: boolean;
+  value: Role[];
+  disabled?: boolean;
+  onChange: (roles: Role[]) => void;
+}
+
+/** Any mix of roles, but never none: the last one ticked stays ticked. */
+function Roles({ legend, legendHidden, value, disabled, onChange }: RolesProps) {
+  return (
+    <fieldset className="space-y-1">
+      <legend className={legendHidden ? "sr-only" : "text-sm font-medium"}>{legend}</legend>
+      <div className="flex flex-wrap gap-x-4">
+        {ROLES.map((role) => {
+          const held = value.includes(role);
+          return (
+            <label key={role} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-brand"
+                checked={held}
+                disabled={disabled || (held && value.length === 1)}
+                onChange={() => onChange(held ? value.filter((other) => other !== role) : [...value, role])}
+              />
+              {ROLE[role]}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+const BLANK = { name: "", email: "", roles: ["SALESPERSON"] as Role[] };
 
 function AddPerson({ onAdded }: { onAdded: (made: NewPassword) => void }) {
   const queryClient = useQueryClient();
@@ -178,21 +206,7 @@ function AddPerson({ onAdded }: { onAdded: (made: NewPassword) => void }) {
             />
           )}
         </Field>
-        <Field label="Role">
-          {(control) => (
-            <select
-              {...control}
-              value={details.role}
-              onChange={(event) => setDetails({ ...details, role: event.target.value as Role })}
-            >
-              {ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {ROLE[role]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <Roles legend="Roles" value={details.roles} onChange={(roles) => setDetails({ ...details, roles })} />
       </div>
       {add.error && <FailureNotice title="The account wasn't added" error={add.error} />}
       <Button type="submit" disabled={add.isPending}>

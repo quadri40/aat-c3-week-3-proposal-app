@@ -40,13 +40,13 @@ def with_keys(monkeypatch, db):
 def test_only_admins_get_in(sign_in, users, who):
     client = sign_in(who) if who else TestClient(app, headers={"X-Requested-With": "test"})
     person = f"/api/admin/people/{users['sales2'].id}"
-    new = {"email": "new@test.example", "name": "New", "role": "ADMIN"}
+    new = {"email": "new@test.example", "name": "New", "roles": ["ADMIN"]}
     calls = [
         client.get("/api/admin/ai"),
         client.put("/api/admin/ai/generation", json=CHOICE),
         client.get("/api/admin/people"),
         client.post("/api/admin/people", json=new),
-        client.put(person, json={"name": "x", "role": "ADMIN", "is_active": True}),
+        client.put(person, json={"name": "x", "roles": ["ADMIN"], "is_active": True}),
         client.post(f"{person}/password"),
     ]
     assert {r.status_code for r in calls} == {403 if who else 401}
@@ -113,7 +113,7 @@ def test_settings_show_spending_and_trouble(admin, db):
 
 
 def add(admin, **details):
-    body = {"email": "New@Test.example", "name": "New Person", "role": "SALESPERSON"} | details
+    body = {"email": "New@Test.example", "name": "New Person", "roles": ["SALESPERSON"]} | details
     return admin.post("/api/admin/people", json=body)
 
 
@@ -133,18 +133,18 @@ def test_a_new_person_can_sign_in_with_the_password_shown_once(admin, db):
 
 
 def test_bad_accounts_are_refused(admin):
-    for wrong in ({"email": "nope"}, {"role": "OWNER"}, {"name": " "}):
+    for wrong in ({"email": "nope"}, {"roles": ["OWNER"]}, {"roles": []}, {"name": " "}):
         assert add(admin, **wrong).status_code == 422
 
 
 def test_turning_off_an_account_signs_the_person_out_at_once(admin, sign_in, users):
     sales = sign_in("sales")
     url = f"/api/admin/people/{users['sales'].id}"
-    off = admin.put(url, json={"name": "sales", "role": "SALESPERSON", "is_active": False})
+    off = admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "is_active": False})
     assert off.json()["is_active"] is False
     assert sales.get("/api/proposals").status_code == 401
     # Turning it back on doesn't bring the old session back.
-    admin.put(url, json={"name": "sales", "role": "SALESPERSON", "is_active": True})
+    admin.put(url, json={"name": "sales", "roles": ["SALESPERSON"], "is_active": True})
     assert sales.get("/api/proposals").status_code == 401
 
 
@@ -158,15 +158,15 @@ def test_a_new_password_replaces_the_old_one_and_its_sessions(admin, sign_in, us
 
 def test_admins_cannot_lock_themselves_out(admin, users):
     url = f"/api/admin/people/{users['admin'].id}"
-    r = admin.put(url, json={"name": "admin", "role": "SALESPERSON", "is_active": True})
+    r = admin.put(url, json={"name": "admin", "roles": ["SALESPERSON"], "is_active": True})
     assert r.json()["error"]["code"] == "OWN_ACCOUNT"
     assert admin.post(f"{url}/password").json()["error"]["code"] == "OWN_ACCOUNT"
 
 
-def test_a_role_cannot_change_while_the_person_has_proposals(admin, sign_in, users):
-    body = {"name": "sales", "role": "APPROVER", "is_active": True}
+def test_nobody_stops_being_a_salesperson_while_the_person_has_proposals(admin, sign_in, users):
+    body = {"name": "sales", "roles": ["APPROVER"], "is_active": True}
     sign_in("sales").post("/api/proposals", json={"intake": INTAKE})
     r = admin.put(f"/api/admin/people/{users['sales'].id}", json=body)
     assert r.json()["error"]["code"] == "HAS_PROPOSALS"
     other = admin.put(f"/api/admin/people/{users['sales2'].id}", json=body | {"name": "sales2"})
-    assert other.json()["role"] == "APPROVER"
+    assert other.json()["roles"] == ["APPROVER"]

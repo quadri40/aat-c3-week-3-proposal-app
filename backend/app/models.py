@@ -1,5 +1,6 @@
 import enum
 import uuid
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -8,6 +9,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    ColumnElement,
     Computed,
     DateTime,
     ForeignKey,
@@ -21,7 +23,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Role(enum.StrEnum):
@@ -102,10 +104,34 @@ class User(Base):
     id: Mapped[uuid.UUID] = _uuid()
     email: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
-    role: Mapped[str]
     password_hash: Mapped[str]
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     created_at: Mapped[datetime] = _now()
+    # Unused since people can have several roles. A later migration drops it.
+    old_role: Mapped[str | None] = mapped_column("role", deferred=True)
+    held: Mapped[list["UserRole"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def roles(self) -> list[Role]:
+        """Always in the same order, so two sets of roles can be compared."""
+        names = {row.role for row in self.held}
+        return [role for role in Role if role in names]
+
+    @roles.setter
+    def roles(self, roles: Iterable[Role]) -> None:
+        kept = {row.role: row for row in self.held}
+        self.held = [kept.get(role) or UserRole(role=role) for role in sorted(set(roles))]
+
+    @classmethod
+    def with_role(cls, role: Role) -> ColumnElement[bool]:
+        """For queries: people who have this role, whatever else they have."""
+        return cls.held.any(UserRole.role == role)
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[str] = mapped_column(primary_key=True)
 
 
 class UserSession(Base):

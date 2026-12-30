@@ -34,7 +34,7 @@ def receive(db: Session, body: bytes, event_id: str) -> bool:
         ) from None
     owner = db.scalar(
         select(User).where(
-            User.email == event.salesperson_email, User.role == Role.SALESPERSON, User.is_active
+            User.email == event.salesperson_email, User.with_role(Role.SALESPERSON), User.is_active
         )
     )
     if owner is None:

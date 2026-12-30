@@ -25,7 +25,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 
 def current_admin(user: CurrentUser) -> User:
-    if user.role != Role.ADMIN:
+    if Role.ADMIN not in user.roles:
         raise AppError("FORBIDDEN", "Only admins can do this.", status=403, stage="auth")
     return user
 

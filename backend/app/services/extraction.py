@@ -10,14 +10,14 @@ from app.llm import gateway
 from app.models import Job, Proposal, Status, User
 from app.schemas import CallNotesOut, Identity, Intake, ProposalOut
 from app.services import jobs
-from app.services.access import get_visible, lock_for_worker, lock_own, require_details, wrong_state
+from app.services.access import get_visible, lock_for_worker, lock_own, owns, require_details, wrong_state
 from app.services.present import saved
 from app.services.proposals import ask_model
 
 
 def notes(db: Session, user: User, proposal_id: uuid.UUID) -> CallNotesOut:
     proposal = get_visible(db, user, proposal_id)
-    if proposal.owner_id != user.id:  # Private remarks: approvers don't see them.
+    if not owns(user, proposal):  # Private remarks: approvers don't see them.
         raise AppError("FORBIDDEN", "Only the salesperson can see the call notes.", status=403)
     return CallNotesOut(notes=proposal.call_notes)
 

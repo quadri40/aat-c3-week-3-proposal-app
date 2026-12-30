@@ -4,7 +4,7 @@ import uuid
 from typing import TypeVar
 
 from pydantic import ValidationError
-from sqlalchemy import Select, false, select
+from sqlalchemy import ColumnElement, Select, false, or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import AppError, not_found, stale_version
@@ -24,26 +24,36 @@ APPROVER_VISIBLE = (
 )
 
 
+def owns(user: User, proposal: Proposal) -> bool:
+    return Role.SALESPERSON in user.roles and proposal.owner_id == user.id
+
+
+def _own(user: User) -> ColumnElement[bool]:
+    return Proposal.owner_id == user.id if Role.SALESPERSON in user.roles else false()
+
+
 def visible(user: User) -> Select[tuple[Proposal]]:
-    query = select(Proposal)
-    if user.role == Role.SALESPERSON:
-        return query.where(Proposal.owner_id == user.id)
-    if user.role == Role.APPROVER:
-        return query.where(Proposal.status.in_(APPROVER_VISIBLE))
-    return query.where(false())
+    """What they may read through any of their roles. Changing one needs `lock_own`: seeing isn't owning."""
+    submitted = Proposal.status.in_(APPROVER_VISIBLE) if Role.APPROVER in user.roles else false()
+    return select(Proposal).where(or_(_own(user), submitted))
 
 
-def get_visible(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
-    proposal = db.scalar(visible(user).where(Proposal.id == proposal_id))
+def _found(proposal: Proposal | None) -> Proposal:
     if proposal is None:
         raise not_found()
     return proposal
 
 
+def get_visible(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
+    return _found(db.scalar(visible(user).where(Proposal.id == proposal_id)))
+
+
+def get_own(db: Session, user: User, proposal_id: uuid.UUID) -> Proposal:
+    return _found(db.scalar(select(Proposal).where(_own(user), Proposal.id == proposal_id)))
+
+
 def _locked(db: Session, query: Select[tuple[Proposal]], version: int | None) -> Proposal:
-    proposal = db.scalar(query.with_for_update().execution_options(populate_existing=True))
-    if proposal is None:
-        raise not_found()
+    proposal = _found(db.scalar(query.with_for_update().execution_options(populate_existing=True)))
     if version is not None and proposal.version != version:
         raise stale_version(str(proposal.id))
     return proposal
@@ -51,9 +61,7 @@ def _locked(db: Session, query: Select[tuple[Proposal]], version: int | None) ->
 
 def lock_own(db: Session, user: User, proposal_id: uuid.UUID, version: int | None = None) -> Proposal:
     """Leave the version out only for changes that can't overwrite someone else's, such as adding a file."""
-    if user.role != Role.SALESPERSON:
-        raise not_found()
-    return _locked(db, visible(user).where(Proposal.id == proposal_id), version)
+    return _locked(db, select(Proposal).where(_own(user), Proposal.id == proposal_id), version)
 
 
 def lock_visible(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> Proposal:

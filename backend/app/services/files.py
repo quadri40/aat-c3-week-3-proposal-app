@@ -27,7 +27,7 @@ from app.models import (
 )
 from app.schemas import FileList, FileOut, Identity, Intake
 from app.services import jobs
-from app.services.access import get_visible, lock_own, require_details, wrong_state
+from app.services.access import get_own, lock_own, require_details, wrong_state
 
 # Where a file can still change what the AI writes.
 EDITABLE = frozenset({Status.DRAFT, Status.AWAITING_VERIFICATION, Status.GENERATION_FAILED, Status.IN_REVIEW})
@@ -42,7 +42,7 @@ def _problem(code: str, message: str, status: int = 422) -> AppError:
 
 def _owner(user: User, proposal_id: uuid.UUID | None) -> None:
     allowed = Role.ADMIN if proposal_id is None else Role.SALESPERSON
-    if user.role != allowed:
+    if allowed not in user.roles:
         raise AppError("FORBIDDEN", "You can't open these files.", status=403, stage="files")
 
 
@@ -62,7 +62,7 @@ def text_size(db: Session, pool: uuid.UUID | None) -> int:
 def list_files(db: Session, user: User, proposal_id: uuid.UUID | None) -> FileList:
     _owner(user, proposal_id)
     if proposal_id:
-        get_visible(db, user, proposal_id)
+        get_own(db, user, proposal_id)
     settings = get_settings()
     rows = db.scalars(select(SourceFile).where(in_pool(proposal_id)).order_by(SourceFile.created_at)).all()
     return FileList(

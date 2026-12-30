@@ -5,12 +5,12 @@ from sqlalchemy.orm import Session
 
 from app import content, lifecycle, mail, pdf
 from app.config import get_settings
-from app.errors import AppError, not_found, stale_version
+from app.errors import AppError, stale_version
 from app.models import Proposal, Role, Status, Submission, SubmissionState, User
 from app.schemas import DecisionIn, ProposalOut
 from app.services import documents, jobs, proposals
 from app.services.access import (
-    get_visible,
+    get_own,
     latest_content,
     latest_submission,
     lock_own,
@@ -40,9 +40,7 @@ def reopen(db: Session, proposal: Proposal, user: User) -> None:
 def submit(
     db: Session, user: User, proposal_id: uuid.UUID, version: int, confirm_outdated: bool
 ) -> ProposalOut:
-    if user.role != Role.SALESPERSON:
-        raise not_found()
-    proposal = get_visible(db, user, proposal_id)
+    proposal = get_own(db, user, proposal_id)
     if proposal.version != version:
         raise stale_version(str(proposal_id))
     latest = latest_content(db, proposal_id)
@@ -139,7 +137,7 @@ def withdraw(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> P
 
 
 def decide(db: Session, user: User, proposal_id: uuid.UUID, body: DecisionIn) -> ProposalOut:
-    if user.role != Role.APPROVER:
+    if Role.APPROVER not in user.roles:
         raise AppError("FORBIDDEN", "Only approvers can do this.", status=403, stage="approval")
     proposal = lock_visible(db, user, proposal_id, body.version)
     submission = latest_submission(db, proposal_id)

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.lifecycle import record
-from app.models import Proposal, User, UserSession
+from app.models import Proposal, Role, User, UserSession
 from app.schemas import NewPassword, PersonIn, PersonOut, PersonUpdate
 from app.services.auth import hash_password
 
@@ -33,7 +33,7 @@ def add(db: Session, admin: User, details: PersonIn) -> NewPassword:
     person = User(
         email=details.email.lower(),
         name=details.name,
-        role=details.role,
+        roles=details.roles,
         password_hash=hash_password(password),
         is_active=True,
     )
@@ -43,7 +43,7 @@ def add(db: Session, admin: User, details: PersonIn) -> NewPassword:
     except IntegrityError:
         db.rollback()
         raise _problem("EMAIL_TAKEN", "Someone already has an account with this email address.") from None
-    record(db, "people.added", actor_id=admin.id, details={"user_id": str(person.id), "role": person.role})
+    record(db, "people.added", actor_id=admin.id, details={"user_id": str(person.id), "roles": person.roles})
     return _with_password(db, person, password)
 
 
@@ -54,7 +54,7 @@ def _other(db: Session, admin: User, person_id: uuid.UUID) -> User:
     # One change at a time, so two admins can't remove each other at the same moment.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtext('people'))"))
     db.refresh(admin)
-    if not admin.is_active or admin.role != "ADMIN":
+    if not admin.is_active or Role.ADMIN not in admin.roles:
         raise _problem("FORBIDDEN", "Only admins can do this.", 403)
     person = db.get(User, person_id, populate_existing=True, with_for_update=True)
     if person is None:
@@ -68,18 +68,19 @@ def _sign_out(db: Session, person: User) -> None:
 
 def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate) -> User:
     person = _other(db, admin, person_id)
-    after = details.model_dump()
+    after = details.model_dump() | {"roles": [role for role in Role if role in details.roles]}
     changed = sorted(name for name, value in after.items() if getattr(person, name) != value)
-    if "role" in changed and db.scalar(select(Proposal.id).where(Proposal.owner_id == person.id).limit(1)):
+    stops_selling = Role.SALESPERSON in person.roles and Role.SALESPERSON not in details.roles
+    if stops_selling and db.scalar(select(Proposal.id).where(Proposal.owner_id == person.id).limit(1)):
         # Only salespeople can open their proposals, so these would be out of everybody's reach.
         raise _problem(
             "HAS_PROPOSALS",
-            "This person has proposals, so their role can't change. Add a second account for the new role.",
+            "This person has proposals, so they must stay a salesperson. You can add other roles.",
         )
     if changed:
         for name in changed:
             setattr(person, name, after[name])
-        if "role" in changed or not person.is_active:
+        if "roles" in changed or not person.is_active:
             _sign_out(db, person)
         record(
             db,
@@ -88,7 +89,7 @@ def update(db: Session, admin: User, person_id: uuid.UUID, details: PersonUpdate
             details={
                 "user_id": str(person.id),
                 "changed": changed,
-                "role": person.role,
+                "roles": person.roles,
                 "is_active": person.is_active,
             },
         )

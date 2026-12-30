@@ -26,7 +26,7 @@ def main() -> None:
             if db.scalar(select(User).where(User.email == email)):
                 continue
             password_hash = hash_password(settings.demo_password.get_secret_value())
-            db.add(User(email=email, name=name, role=role, password_hash=password_hash))
+            db.add(User(email=email, name=name, roles=[role], password_hash=password_hash))
             print(f"created {email} ({role})")
         db.commit()
 

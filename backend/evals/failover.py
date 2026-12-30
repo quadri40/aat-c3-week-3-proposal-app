@@ -116,7 +116,7 @@ def prepare() -> TestClient:
         connection.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
     command.upgrade(Config("alembic.ini"), "head")
     with SessionLocal() as db:
-        db.add(User(email="s@test.example", name="s", role=Role.SALESPERSON, password_hash=PASSWORD_HASH))
+        db.add(User(email="s@test.example", name="s", roles=[Role.SALESPERSON], password_hash=PASSWORD_HASH))
         db.commit()
     client = TestClient(app, headers={"X-Requested-With": "test"})
     login = client.post("/api/auth/login", json={"email": "s@test.example", "password": PASSWORD})

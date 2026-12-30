@@ -6,7 +6,7 @@ import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/notice";
 import { api, ApiError, keys, type User } from "@/lib/api";
-import { ROLE } from "@/lib/labels";
+import { roleNames } from "@/lib/labels";
 
 const UserContext = createContext<User | null>(null);
 
@@ -66,7 +66,7 @@ export function SignedIn({ children }: { children: ReactNode }) {
             Koya Talent <span className="font-normal text-muted">Proposals</span>
           </Link>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            {me.data.role === "ADMIN" && (
+            {me.data.roles.includes("ADMIN") && (
               <nav aria-label="Admin" className="flex flex-wrap gap-x-4 gap-y-1">
                 {ADMIN_PAGES.map(({ href, label }) => (
                   <Link key={href} href={href} className="text-brand underline-offset-4 hover:underline">
@@ -76,7 +76,7 @@ export function SignedIn({ children }: { children: ReactNode }) {
               </nav>
             )}
             <span className="text-muted">
-              {me.data.name}, {ROLE[me.data.role]}
+              {me.data.name}, {roleNames(me.data.roles)}
             </span>
             <Button variant="quiet" onClick={signOut}>
               Sign out

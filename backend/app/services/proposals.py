@@ -27,7 +27,7 @@ def get(db: Session, user: User, proposal_id: uuid.UUID) -> ProposalOut:
 
 
 def create(db: Session, user: User, intake: Intake) -> ProposalOut:
-    if user.role != Role.SALESPERSON:
+    if Role.SALESPERSON not in user.roles:
         raise AppError("FORBIDDEN", "Only salespeople can create proposals.", status=403)
     proposal = Proposal(
         id=uuid.uuid4(), owner_id=user.id, status=Status.DRAFT, intake=intake.model_dump(mode="json")

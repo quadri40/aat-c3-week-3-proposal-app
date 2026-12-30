@@ -24,7 +24,7 @@ from app.schemas import (
     ProposalSummary,
     SalesNumbers,
 )
-from app.services.access import visible
+from app.services.access import owns, visible
 from app.services.tracking import NEEDS_ATTENTION
 
 View = Literal["all", "active", "sent", "won", "lost"]
@@ -252,13 +252,22 @@ def _sales_numbers(rows: list[_Row], sent: list[_Row], today: date) -> SalesNumb
 
 
 def dashboard(db: Session, user: User) -> DashboardOut:
-    if user.role == Role.ADMIN:  # Admins don't see proposals, so not their numbers either.
-        return DashboardOut(attention=[])
+    """One part for each role they have. Admins don't see proposals, so not their numbers either."""
     now = datetime.now(UTC)
     rows = _rows(db, user)
-    if user.role == Role.APPROVER:
-        waiting = [r for r in rows if r.proposal.status == Status.PENDING_APPROVAL and r.submission]
-        items = [
+    result = DashboardOut(attention=[])
+    if Role.SALESPERSON in user.roles:
+        own = [row for row in rows if owns(user, row.proposal)]
+        sent = _latest_sent(own)
+        latest = {row.proposal.id for row in sent}
+        result.attention += [
+            _item(row, reason, row.proposal.updated_at)
+            for row in own
+            if (reason := _sales_reason(row, row.proposal.id in latest, now.date()))
+        ]
+        result.sales = _sales_numbers(own, sent, now.date())
+    if Role.APPROVER in user.roles:
+        waiting = [
             _item(
                 r,
                 "approval_overdue"
@@ -266,21 +275,17 @@ def dashboard(db: Session, user: User) -> DashboardOut:
                 else "approval_waiting",
                 r.submission.created_at,
             )
-            for r in waiting
-            if user.id not in (r.proposal.owner_id, r.submission.submitted_by)
+            for r in rows
+            if r.proposal.status == Status.PENDING_APPROVAL
+            and r.submission
+            and user.id not in (r.proposal.owner_id, r.submission.submitted_by)
         ]
         decided = db.execute(
             select(Submission.created_at, Submission.decided_at).where(Submission.decided_at.is_not(None))
         ).all()
-        numbers = ApprovalNumbers(
-            waiting=len(items), hours_to_decide=_hours(done - asked for asked, done in decided)
+        result.attention += waiting
+        result.approvals = ApprovalNumbers(
+            waiting=len(waiting), hours_to_decide=_hours(done - asked for asked, done in decided)
         )
-        return DashboardOut(attention=_sorted(items), approvals=numbers)
-    sent = _latest_sent(rows)
-    latest = {row.proposal.id for row in sent}
-    items = [
-        _item(row, reason, row.proposal.updated_at)
-        for row in rows
-        if (reason := _sales_reason(row, row.proposal.id in latest, now.date()))
-    ]
-    return DashboardOut(attention=_sorted(items), sales=_sales_numbers(rows, sent, now.date()))
+    result.attention = _sorted(result.attention)
+    return result

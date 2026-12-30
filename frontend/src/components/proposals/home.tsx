@@ -14,7 +14,9 @@ import { ProposalList } from "./proposal-list";
 
 export function Home() {
   const user = useUser();
-  if (user.role === "ADMIN") {
+  const sells = user.roles.includes("SALESPERSON");
+  const approves = user.roles.includes("APPROVER");
+  if (!sells && !approves) {
     return (
       <>
         <h1 className="text-2xl font-semibold">Proposals</h1>
@@ -28,14 +30,14 @@ export function Home() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Proposals</h1>
-        {user.role === "SALESPERSON" && (
+        {sells && (
           <Link href="/proposals/new" className={buttonClass()}>
             New proposal
           </Link>
         )}
       </div>
-      <Overview showOwner={user.role === "APPROVER"} />
-      <ProposalList showOwner={user.role === "APPROVER"} />
+      <Overview showOwner={approves} />
+      <ProposalList showOwner={approves} />
     </>
   );
 }

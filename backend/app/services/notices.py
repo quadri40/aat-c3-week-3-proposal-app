@@ -33,7 +33,7 @@ def notify(db: Session, job: Job) -> None:
         people = []
     elif about == "submitted":
         people = db.scalars(
-            select(User).where(User.role == Role.APPROVER, User.is_active, User.id != proposal.owner_id)
+            select(User).where(User.with_role(Role.APPROVER), User.is_active, User.id != proposal.owner_id)
         ).all()
     else:
         owner = db.get_one(User, proposal.owner_id)

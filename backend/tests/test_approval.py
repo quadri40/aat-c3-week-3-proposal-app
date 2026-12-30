@@ -260,7 +260,12 @@ def test_only_approvers_decide(draft, sign_in, who, status):
 def test_nobody_approves_their_own_proposal(draft, sign_in, db):
     """Even if the salesperson is later made an approver."""
     _, p = submitted(draft)
-    db.execute(text("UPDATE users SET role = 'APPROVER' WHERE email = 'sales@test.example'"))
+    db.execute(
+        text(
+            "UPDATE user_roles SET role = 'APPROVER' "
+            "WHERE user_id = (SELECT id FROM users WHERE email = 'sales@test.example')"
+        )
+    )
     db.commit()
     owner = sign_in("sales")
     assert owner.get(url(p)).json()["actions"] == []

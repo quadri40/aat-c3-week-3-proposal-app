@@ -33,6 +33,8 @@
 | Approver | Approve any submitted proposal except their own |
 | Admin | Manage people, AI models and the company library. Admins can't see proposals |
 
+One person can have several roles.
+
 ## Safeguards
 
 - **Client details:** names, emails and phone numbers are swapped for placeholders before anything goes to an AI provider. A shortened company name can get through.

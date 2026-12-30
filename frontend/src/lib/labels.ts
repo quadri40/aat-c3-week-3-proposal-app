@@ -24,6 +24,8 @@ export const ROLE: Record<Role, string> = {
   ADMIN: "Admin",
 };
 
+export const roleNames = (roles: Role[]) => roles.map((role) => ROLE[role]).join(", ");
+
 export const PROVIDER: Record<string, string> = { anthropic: "Anthropic (Claude)", openai: "OpenAI" };
 
 export const ORIGIN: Record<Origin, string> = {

@@ -13,7 +13,7 @@ from tests.conftest import PASSWORD_HASH
 @pytest.fixture
 def accounts(db):
     for name, role in (("sales", Role.SALESPERSON), ("approver", Role.APPROVER)):
-        db.add(User(email=f"{name}@demo.example", name=name, role=role, password_hash=PASSWORD_HASH))
+        db.add(User(email=f"{name}@demo.example", name=name, roles=[role], password_hash=PASSWORD_HASH))
     db.commit()
 
 

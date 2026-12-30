@@ -115,7 +115,7 @@ def users(db):
         "admin": Role.ADMIN,
     }
     made = {
-        key: User(email=f"{key}@test.example", name=key, role=role, password_hash=PASSWORD_HASH)
+        key: User(email=f"{key}@test.example", name=key, roles=[role], password_hash=PASSWORD_HASH)
         for key, role in accounts.items()
     }
     db.add_all(made.values())
