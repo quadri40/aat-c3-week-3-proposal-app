@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -7,6 +8,7 @@ from uuid import UUID
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -34,6 +36,49 @@ RequiredLine = Annotated[Line, Field(min_length=1)]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10_000), Clean]
 
 
+def _plain_amount(value: Any) -> Any:
+    """Accepts "18,500.00", but not "1,50", which could mean two very different sums."""
+    if isinstance(value, str) and re.fullmatch(r"\s*[0-9]{1,3}(,[0-9]{3})+(\.[0-9]{1,2})?\s*", value):
+        return value.replace(",", "")
+    return value
+
+
+def _is_amount(value: str) -> str:
+    if value and not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,2})?", value):
+        raise ValueError("Use a plain number, such as 18500 or 18,500.00")
+    return value
+
+
+# Kept as text so no digit is ever changed by rounding.
+Amount = Annotated[
+    str, StringConstraints(strip_whitespace=True), BeforeValidator(_plain_amount), AfterValidator(_is_amount)
+]
+Currency = Literal["", "USD", "GBP", "EUR", "NGN"]
+MAX_VALID_DAYS = 30
+
+
+class Row(BaseModel):
+    """Every part may be blank, so an unfinished form can be saved. Submitting checks the rest."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PriceRow(Row):
+    description: Line = ""
+    amount: Amount = ""
+
+
+class PaymentRow(Row):
+    percent: Annotated[int, Field(ge=1, le=100)] | None = None
+    trigger: Line = ""
+
+
+class MilestoneRow(Row):
+    period: Line = ""
+    name: Line = ""
+    outcome: Line = ""
+
+
 class Intake(BaseModel):
     """Everything is optional so an unfinished form can be saved; generating checks the rest."""
 
@@ -48,8 +93,17 @@ class Intake(BaseModel):
     project_scope: LongText = ""
     goals_and_objectives: LongText = ""
     recommended_services: LongText = ""
+    milestones: Annotated[list[MilestoneRow], Field(max_length=20)] = []
+    # Notes shown under the milestones, and under the prices.
     proposed_timeline: LongText = ""
+    currency: Currency = ""
+    price_items: Annotated[list[PriceRow], Field(max_length=30)] = []
+    payments: Annotated[list[PaymentRow], Field(max_length=12)] = []
+    # Ongoing support the client may add. Never part of the total.
+    support_items: Annotated[list[PriceRow], Field(max_length=10)] = []
     estimated_pricing: LongText = ""
+    # From the day it is submitted. No longer than the client's link works.
+    valid_days: Annotated[int, Field(ge=1, le=MAX_VALID_DAYS)] = MAX_VALID_DAYS
 
 
 class Identity(Intake):
@@ -101,12 +155,21 @@ class VersionIn(BaseModel):
     version: int
 
 
-SectionText = Annotated[LongText, Field(min_length=1)]
 Comment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000), Clean]
 
 
 class SectionEdit(VersionIn):
-    body: SectionText
+    # Blank only for a section that may be left out; the service checks which.
+    body: LongText
+
+
+class SectionCheck(VersionIn):
+    checked: bool
+
+
+class OutcomeIn(VersionIn):
+    outcome: Literal["WON", "LOST", "NO_DECISION"] | None
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), Clean] = ""
 
 
 class SectionRewrite(VersionIn):
@@ -181,6 +244,8 @@ class ExtractionOut(BaseModel):
     filled: list[str]
     conflicts: list[Conflict]
     questions: list[str]
+    # Price and timeline, word for word. Shown beside the rows; a person enters the figures.
+    quotes: dict[str, str] = {}
 
 
 class SourceOut(BaseModel):
@@ -192,11 +257,32 @@ class ResolveIn(VersionIn):
     outcome: Literal["sent", "resend"]
 
 
+class Table(BaseModel):
+    """Plain text throughout. With a total, the last column holds money."""
+
+    title: str
+    columns: list[str]
+    rows: list[list[str]]
+    total: list[str] | None = None
+
+
 class SectionOut(BaseModel):
     key: str
     title: str
     body: str
     origin: str
+    tables: list[Table] = []
+
+
+class CheckOut(BaseModel):
+    name: str
+    at: datetime
+
+
+class OutcomeOut(BaseModel):
+    outcome: str
+    reason: str | None
+    at: datetime
 
 
 class ContentOut(BaseModel):
@@ -229,6 +315,7 @@ class PublicSection(BaseModel):
     body: str
     # Shown exactly as typed, not read as Markdown.
     verbatim: bool
+    tables: list[Table] = []
 
 
 class PublicProposal(BaseModel):
@@ -249,6 +336,8 @@ class SubmissionOut(BaseModel):
     decided_by: str | None
     decided_at: datetime | None
     comment: str | None
+    # None for proposals sent before offers had an end date.
+    valid_until: date | None
 
 
 class LinkAccessOut(BaseModel):
@@ -281,6 +370,12 @@ class ProposalSummary(BaseModel):
     client_name: str
     company_name: str
     updated_at: datetime
+    owner_name: str
+    revision: int
+    # The total as the client sees it. None when there is no fixed price.
+    value: str | None
+    valid_until: date | None
+    outcome: str | None
 
 
 class ProposalPage(BaseModel):
@@ -301,10 +396,51 @@ class ProposalOut(BaseModel):
     # What this user may do right now. The server checks again on every request.
     actions: list[str]
     blockers: list[str]
+    # Who confirmed each part the AI suggested. Gone as soon as that text changes.
+    checks: dict[str, CheckOut]
+    outcome: OutcomeOut | None
     submission: SubmissionOut | None
     deliveries: list[DeliveryOut]
     created_at: datetime
     updated_at: datetime
+
+
+class AttentionOut(BaseModel):
+    proposal_id: UUID
+    company_name: str
+    client_name: str
+    owner_name: str
+    reason: str
+    since: datetime
+    valid_until: date | None = None
+
+
+class MoneyOut(BaseModel):
+    currency: str
+    text: str
+    count: int
+
+
+class SalesNumbers(BaseModel):
+    """One salesperson's own proposals. Only the latest version sent counts."""
+
+    open_values: list[MoneyOut]
+    # Open too, but priced as a range, so they can't be added up.
+    open_without_value: int
+    won: int
+    lost: int
+    hours_to_send: float | None
+
+
+class ApprovalNumbers(BaseModel):
+    waiting: int
+    hours_to_decide: float | None
+
+
+class DashboardOut(BaseModel):
+    attention: list[AttentionOut]
+    sales: SalesNumbers | None = None
+    approvals: ApprovalNumbers | None = None
 
 
 class AuditOut(BaseModel):

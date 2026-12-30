@@ -28,8 +28,9 @@ export function LockedView({ proposal, submission }: { proposal: Proposal; submi
     ...section,
     verbatim: section.origin === "entered",
     note: (
-      <span className={`text-sm ${section.origin === "ai_proposed" ? "text-warn" : "text-muted"}`}>
+      <span className={`text-sm ${section.origin === "ai_proposed" && !proposal.checks[section.key] ? "text-warn" : "text-muted"}`}>
         {ORIGIN[section.origin]}
+        {proposal.checks[section.key] && `. Checked by ${proposal.checks[section.key].name}`}
       </span>
     ),
   }));

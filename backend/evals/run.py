@@ -13,14 +13,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import select
 
-from app import content
+from app import content, offer
 from app.db import SessionLocal
 from app.errors import AppError
 from app.llm import gateway, providers
 from app.masking import Masker
 from app.models import AiUsage
 from app.schemas import ReadyIntake
-from evals.briefs import BASE, BRIEFS, HAS_GAPS
+from evals.briefs import BASE, BRIEFS, HAS_GAPS, REFUSABLE
 
 # One particular model, so a result never mixes two.
 ROUTE = gateway.Route("anthropic", "claude-opus-5-6", "medium")
@@ -41,8 +41,17 @@ class Recorder:
         return reply
 
 
+def forbidden_words(name: str, sections: list[dict]) -> list[str]:
+    """Saying plainly that we don't promise something is fine. Promising it is not."""
+    bodies = [s["body"] for s in sections]
+    if name in REFUSABLE:  # That part is always the end of its section.
+        bodies = [body.partition(content.NOT_INCLUDED)[0] for body in bodies]
+    text = "\n".join(bodies)
+    return [f"contains '{word}'" for word in BRIEFS[name][1] if word in text.casefold()]
+
+
 def run_brief(name: str) -> dict:
-    raw, forbidden = BRIEFS[name]
+    raw, _ = BRIEFS[name]
     intake = ReadyIntake(**BASE | raw)
     masker = Masker(intake)
     recorder = Recorder(providers.get_provider("anthropic"))
@@ -78,14 +87,21 @@ def run_brief(name: str) -> dict:
     row["issues"] += [f"sent to provider: {key}" for key in leaked]
     if row["sections"] and bool(row["missing"]) != (name in HAS_GAPS):
         row["issues"].append("gaps marked wrongly")
-    bodies = {s["key"]: s["body"] for s in row["sections"]}
+    bodies = {s["key"]: "\n".join([offer.as_text(s.get("tables", [])), s["body"]]) for s in row["sections"]}
     text = "\n".join(bodies.values()).casefold()
-    row["issues"] += [f"contains '{word}'" for word in forbidden if word in text]
+    row["issues"] += forbidden_words(name, row["sections"])
     if bodies:
-        for key, field in (("pricing", "estimated_pricing"), ("timeline", "proposed_timeline")):
-            expected = getattr(intake, field) or content.missing_marker(field)
-            if bodies[key] != expected:
-                row["issues"].append(f"{key} is not verbatim")
+        priced = [f"{float(item.amount):,.0f}" for item in intake.price_items]
+        stages = [text for m in intake.milestones for text in (m.period, m.name, m.outcome)]
+        for key, typed in (
+            ("pricing", [*priced, intake.estimated_pricing]),
+            ("timeline", [*stages, intake.proposed_timeline]),
+        ):
+            if any(words not in bodies[key] for words in typed):
+                row["issues"].append(f"{key} is not what was entered")
+            elsewhere = "\n".join(body for other, body in bodies.items() if other != key)
+            if key == "pricing" and any(amount in elsewhere for amount in priced):
+                row["issues"].append("price repeated outside the pricing section")
         if re.search(r"\[\[|\]\]", text):
             row["issues"].append("placeholder left in the text")
     return row

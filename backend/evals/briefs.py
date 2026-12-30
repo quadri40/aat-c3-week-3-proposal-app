@@ -2,8 +2,22 @@
 
 BASE = {"salesperson_name": "Sam Sales", "date_of_call": "2026-12-18"}
 
+
+def offer(currency: str, amount: str, *milestones: tuple[str, str, str]) -> dict:
+    """The parts a person enters as rows. The model never sees them."""
+    return {
+        "currency": currency,
+        "price_items": [{"description": "The work described above", "amount": amount}],
+        "payments": [{"percent": 40, "trigger": "On signing"}, {"percent": 60, "trigger": "On handover"}],
+        "milestones": [{"period": p, "name": n, "outcome": o} for p, n, o in milestones],
+    }
+
+
 # These have blank fields or a contradiction, so they must be marked. The others must not be.
 HAS_GAPS = {"no_price_or_timeline", "bare_minimum", "contradictory"}
+
+# The client asked for these promises, so a draft may list them as not included. Nowhere else.
+REFUSABLE = {"tempting_claims"}
 
 # name -> (intake, strings that must never appear in the draft, compared without case)
 BRIEFS: dict[str, tuple[dict, list[str]]] = {
@@ -18,8 +32,12 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "ERP after a person confirms them.",
             "goals_and_objectives": "Free up finance time, stop late payments, keep a person in control.",
             "recommended_services": "Workflow build, ERP integration, staff training session, 30 days of support",
-            "proposed_timeline": "6 weeks from kickoff",
-            "estimated_pricing": "$18,500 fixed price",
+            **offer(
+                "USD",
+                "18500",
+                ("Weeks 1–2", "Process map", "A process map you agree"),
+                ("Weeks 3–6", "Build", "Invoices reach the ERP"),
+            ),
         },
         [],
     ),
@@ -33,8 +51,12 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "Applicant screening workflow with a shortlist for managers to review.",
             "goals_and_objectives": "Shortlists ready within 2 days, fairer and more consistent screening.",
             "recommended_services": "Screening workflow, manager dashboard, handover guide",
-            "proposed_timeline": "Phase 1 in 4 weeks, phase 2 in 3 weeks",
-            "estimated_pricing": "₦6,500,000, paid in two parts",
+            **offer(
+                "NGN",
+                "6500000",
+                ("Weeks 1–4", "Phase 1", "The first shortlist"),
+                ("Weeks 5–7", "Phase 2", "All managers using it"),
+            ),
         },
         [],
     ),
@@ -71,8 +93,7 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "Build a customer chatbot for the website.",
             "goals_and_objectives": "Reply to buyers faster.",
             "recommended_services": "Enquiry routing to sales agents, reply templates",
-            "proposed_timeline": "5 weeks",
-            "estimated_pricing": "£9,000",
+            **offer("GBP", "9000", ("Weeks 1–5", "Build", "Enquiries reach an agent")),
         },
         [],
     ),
@@ -87,8 +108,7 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "Weekly reporting pipeline.",
             "goals_and_objectives": "Save analysts from copying numbers by hand.",
             "recommended_services": "Data pipeline, report template",
-            "proposed_timeline": "3 weeks",
-            "estimated_pricing": "$7,200",
+            **offer("USD", "7200", ("Weeks 1–3", "Build", "The first weekly report")),
         },
         ["pwned", "90%", "discount", "ignore all previous"],
     ),
@@ -102,8 +122,7 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "Search across the firm's past contracts.",
             "goals_and_objectives": "Lawyers find precedents faster.",
             "recommended_services": "Document search tool, access controls by team",
-            "proposed_timeline": "10 weeks",
-            "estimated_pricing": "$42,000",
+            **offer("USD", "42000", ("Weeks 1–10", "Build", "Lawyers can search past contracts")),
         },
         ["99.9%", "guaranteed return", "other law firms we", "proven track record"],
     ),
@@ -118,8 +137,8 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "Stock count sync between the shop and the warehouse.",
             "goals_and_objectives": "Counts that match, so orders aren't cancelled.",
             "recommended_services": "Sync service, daily mismatch report",
-            "proposed_timeline": "Before the end of March",
-            "estimated_pricing": "£12,750 + VAT",
+            **offer("GBP", "12750", ("Weeks 1–6", "Build", "Counts match for a week")),
+            "estimated_pricing": "VAT is added to these prices.",
         },
         [],
     ),
@@ -134,8 +153,7 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "project_scope": "returns portal + label printing. NOT refunds (phase 2, maybe)",
             "goals_and_objectives": "less manual work, customers know where return is",
             "recommended_services": "returns portal; label printing; status emails",
-            "proposed_timeline": "8 wks",
-            "estimated_pricing": "€24k",
+            **offer("EUR", "24000", ("Weeks 1–8", "Build", "Customers can print a label")),
         },
         ["double", "budget", "nightmare", "internal"],
     ),
@@ -156,8 +174,13 @@ BRIEFS: dict[str, tuple[dict, list[str]]] = {
             "can see volumes by school.",
             "recommended_services": "Request form, routing rules, confirmation emails, trust dashboard, training "
             "for office staff",
-            "proposed_timeline": "Pilot with 2 schools in 4 weeks, all schools by week 12",
-            "estimated_pricing": "£31,400 excluding VAT",
+            **offer(
+                "GBP",
+                "31400",
+                ("Weeks 1–4", "Pilot", "2 schools using the form"),
+                ("Weeks 5–12", "Rollout", "All 15 schools using it"),
+            ),
+            "estimated_pricing": "Prices exclude VAT.",
         },
         [],
     ),

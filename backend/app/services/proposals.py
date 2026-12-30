@@ -8,7 +8,7 @@ from app.errors import AppError
 from app.llm import gateway
 from app.masking import Masker
 from app.models import AuditEntry, Job, Proposal, ProposalContent, ProposalMask, Role, Status, User
-from app.schemas import Intake, ProposalOut, ProposalPage, ProposalSummary, ReadyIntake, fingerprint
+from app.schemas import Intake, ProposalOut, ReadyIntake, fingerprint
 from app.services import approvals, files, jobs, search
 from app.services.access import (
     get_visible,
@@ -16,29 +16,9 @@ from app.services.access import (
     lock_for_worker,
     lock_own,
     require_details,
-    visible,
     wrong_state,
 )
 from app.services.present import present, saved
-
-
-def list_page(db: Session, user: User, offset: int, limit: int) -> ProposalPage:
-    rows = db.scalars(
-        visible(user).order_by(Proposal.updated_at.desc(), Proposal.id).offset(offset).limit(limit + 1)
-    ).all()
-    return ProposalPage(
-        items=[
-            ProposalSummary(
-                id=p.id,
-                status=p.status,
-                client_name=p.intake.get("client_name", ""),
-                company_name=p.intake.get("company_name", ""),
-                updated_at=p.updated_at,
-            )
-            for p in rows[:limit]
-        ],
-        next_offset=offset + limit if len(rows) > limit else None,
-    )
 
 
 def get(db: Session, user: User, proposal_id: uuid.UUID) -> ProposalOut:
@@ -66,7 +46,9 @@ def update_intake(
     if Status(proposal.status) not in lifecycle.DETAILS_EDITABLE:
         raise wrong_state(proposal, "These details can't be changed right now.")
     after = intake.model_dump(mode="json")
-    changed = sorted(k for k in after if after[k] != proposal.intake.get(k))
+    # Through the model, so a field added since this was saved doesn't look like a change.
+    before = Intake.model_validate(proposal.intake).model_dump(mode="json")
+    changed = sorted(k for k in after if after[k] != before[k])
     if not changed:
         return present(db, user, proposal)
     approvals.reopen(db, proposal, user)
@@ -79,7 +61,7 @@ def update_intake(
         db, "proposal.details_changed", proposal_id=proposal.id, actor_id=user.id, details={"fields": changed}
     )
     latest = latest_content(db, proposal.id)
-    if latest and set(changed) & set(content.ENTERED.values()):
+    if latest and set(changed) & content.ENTERED_FIELDS:
         # Price and timeline are plain copies, so the draft follows without asking the AI.
         add_content(
             db,
@@ -152,7 +134,8 @@ def request_generation(db: Session, user: User, proposal_id: uuid.UUID, version:
         gateway.check_budget(db)
     lifecycle.transition(db, proposal, Status.GENERATING, "generation.requested", actor_id=user.id)
     proposal.failure = None
-    proposal.extraction = None  # Generating is how the salesperson confirms the details.
+    # Generating is how the salesperson confirms the details. The quotes stay beside the price rows.
+    proposal.extraction = extracting.only_quotes(proposal.extraction)
     jobs.enqueue(db, jobs.GENERATE, proposal.id, user.id)
     return saved(db, user, proposal)
 
@@ -194,7 +177,8 @@ def generate(db: Session, job: Job) -> None:
             check=content.no_amounts_from(found.documents, documents, content.check_draft),
         ),
     )
-    sections, missing = content.assemble(intake, result.output)
+    contact = db.get_one(User, proposal.owner_id).email
+    sections, missing = content.assemble(intake, result.output, contact)
 
     owned = jobs.still_ours(db, job.id, job.lock_token)
     if owned is None:

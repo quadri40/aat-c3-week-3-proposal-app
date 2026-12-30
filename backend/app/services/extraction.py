@@ -60,7 +60,7 @@ def extract(db: Session, job: Job) -> None:
         ),
     )
     after, report = extracting.merge(intake, result.output)
-    if not (report["filled"] or report["conflicts"] or report["questions"]):
+    if not any(report.values()):
         raise AppError(
             "NOTHING_EXTRACTED",
             "We didn't find anything new for the form in these notes. Check them, or fill it in yourself.",
@@ -82,6 +82,7 @@ def extract(db: Session, job: Job) -> None:
         actor_id=job.actor_id,
         details={
             "filled": report["filled"],
+            "quoted": sorted(report["quotes"]),
             "conflicts": [c["field"] for c in report["conflicts"]],
             "provider": result.provider,
             "model": result.model,

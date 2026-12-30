@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FailureNotice, Notice } from "@/components/ui/notice";
 import { api, type Proposal, type Submission } from "@/lib/api";
-import { formatTime } from "@/lib/labels";
+import { formatDate, formatTime } from "@/lib/labels";
 import { DeliveryPanel } from "./delivery-panel";
+import { OutcomePanel } from "./outcome-panel";
 import { useProposalAction } from "./use-proposal-action";
 
 /** What happens next: submitting, deciding, sending, and what came of it. */
@@ -23,6 +24,7 @@ export function WorkflowPanel({ proposal, unsaved }: { proposal: Proposal; unsav
       {proposal.status === "PENDING_APPROVAL" && submission && (
         <PendingPanel proposal={proposal} submission={submission} />
       )}
+      {proposal.status === "SENT" && <OutcomePanel proposal={proposal} />}
       {submission?.state === "APPROVED" && <DeliveryPanel proposal={proposal} submission={submission} />}
     </>
   );
@@ -46,7 +48,8 @@ function SubmitPanel({ proposal, unsaved }: { proposal: Proposal; unsaved: boole
         </>
       ) : (
         <p className="text-sm">
-          Submitting locks the text the client will see until an approver decides.
+          Submitting locks the text the client will see until an approver decides. The offer will be open for{" "}
+          {proposal.intake.valid_days} days from today.
         </p>
       )}
       {outdated && !blocked && (
@@ -97,6 +100,7 @@ function PendingPanel({ proposal, submission }: { proposal: Proposal; submission
       <p>
           Submitted {deciding && `by ${proposal.owner_name} `}on {formatTime(submission.submitted_at)}, for{" "}
           <span className="wrap-anywhere">{submission.recipient_email}</span>
+          {submission.valid_until && `. The offer is open until ${formatDate(submission.valid_until)}.`}
       </p>
       {deciding && (
         <>

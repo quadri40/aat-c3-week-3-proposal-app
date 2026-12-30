@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import content, lifecycle
 from app.models import Delivery, DeliveryState, Proposal, Role, Status, Submission, SubmissionState, User
-from app.schemas import ContentOut, DeliveryOut, Intake, ProposalOut, SubmissionOut
+from app.schemas import CheckOut, ContentOut, DeliveryOut, Intake, OutcomeOut, ProposalOut, SubmissionOut
 from app.services import files
 from app.services.access import latest_content, latest_submission
 
@@ -34,10 +34,11 @@ def actions(user: User, proposal: Proposal, submission: Submission | None) -> li
         "generate": Status.GENERATING in lifecycle.ALLOWED[status],
         "edit_sections": status in lifecycle.SECTIONS_EDITABLE,
         "submit": status == Status.IN_REVIEW,
-        "withdraw": status == Status.PENDING_APPROVAL,
+        "withdraw": status == Status.PENDING_APPROVAL or status in lifecycle.REOPENED_BY_EDITING,
         "send": status in (Status.APPROVED, Status.DELIVERY_FAILED),
         "resolve": status == Status.DELIVERY_UNCERTAIN,
         "revise": status == Status.SENT,
+        "record_outcome": status == Status.SENT,
     }
     return [name for name, allowed in rules.items() if allowed]
 
@@ -80,7 +81,16 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
         owner_name=names[proposal.owner_id],
         revision=proposal.revision,
         actions=actions(user, proposal, submission),
-        blockers=content.blockers(latest.sections["items"]) if latest else [],
+        blockers=content.blockers(latest.sections["items"], proposal.checks) if latest else [],
+        checks={
+            key: CheckOut(name=check["by"], at=check["at"])
+            for key, check in content.confirmed(latest.sections["items"], proposal.checks).items()
+        }
+        if latest
+        else {},
+        outcome=OutcomeOut(outcome=proposal.outcome, reason=proposal.outcome_reason, at=proposal.outcome_at)
+        if proposal.outcome
+        else None,
         submission=SubmissionOut(
             id=shown.id,
             state=shown.state,
@@ -89,6 +99,7 @@ def present(db: Session, user: User, proposal: Proposal) -> ProposalOut:
             decided_by=names.get(shown.decided_by) if shown.decided_by else None,
             decided_at=shown.decided_at,
             comment=shown.comment,
+            valid_until=shown.valid_until,
         )
         if shown
         else None,

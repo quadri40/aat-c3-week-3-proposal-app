@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.errors import AppError
 
 # Recorded with each approval. Raise it whenever the look or layout below changes.
-TEMPLATE_VERSION = "1"
+TEMPLATE_VERSION = "2"
 
 # Each render needs its own process and memory, so only a couple run at once.
 _slots = threading.BoundedSemaphore(2)
@@ -36,6 +36,15 @@ p, ul, ol { margin: 0 0 3mm; orphans: 2; widows: 2 }
 ul, ol { padding-left: 6mm }
 li { margin-bottom: 1mm }
 .entered { white-space: pre-wrap }
+table { width: 100%; border-collapse: collapse; margin: 0 0 5mm }
+caption { text-align: left; font-weight: bold; padding: 0 0 1.5mm; break-after: avoid }
+thead { display: table-header-group }
+tr { break-inside: avoid }
+th, td { text-align: left; vertical-align: top; padding: 1.8mm 3mm 1.8mm 0;
+  border-bottom: 0.3pt solid #c9d1cf }
+th { font-size: 9pt; color: #5b6663 }
+.money th:last-child, .money td:last-child { text-align: right; padding-right: 0; white-space: nowrap }
+.total td { font-weight: bold; border-bottom: 0; border-top: 0.8pt solid #1c2422 }
 a { color: #1f5f52 }
 """
 
@@ -46,12 +55,29 @@ def to_html(sections: list[dict[str, Any]], company: str, salesperson: str, date
     # Raw HTML is shown as text, and nothing in a proposal can load an outside resource.
     markdown = MarkdownIt("commonmark", {"html": False, "breaks": True}).disable("image")
 
+    def row(cells: list[str], tag: str = "td") -> str:
+        return "".join(f"<{tag}>{escape(cell)}</{tag}>" for cell in cells)
+
+    def table(data: dict[str, Any]) -> str:
+        money = data["columns"][-1] in ("Price", "Amount")
+        caption = f"<caption>{escape(data['title'])}</caption>" if data["title"] else ""
+        rows = "".join(f"<tr>{row(cells)}</tr>" for cells in data["rows"])
+        total = f'<tr class="total">{row(data["total"])}</tr>' if data["total"] else ""
+        return (
+            f"<table{' class="money"' if money else ''}>{caption}"
+            f"<thead><tr>{row(data['columns'], 'th')}</tr></thead><tbody>{rows}{total}</tbody></table>"
+        )
+
     def text(section: dict[str, Any]) -> str:
+        if section.get("tables") and not section["body"]:
+            return ""
         if section["origin"] == "entered":  # Price and timeline: every character as typed.
             return f'<p class="entered">{escape(section["body"])}</p>'
         return markdown.render(section["body"])
 
-    body = "".join(f"<h2>{escape(s['title'])}</h2>{text(s)}" for s in sections)
+    body = "".join(
+        f"<h2>{escape(s['title'])}</h2>{''.join(map(table, s.get('tables', [])))}{text(s)}" for s in sections
+    )
     return (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f"<title>Proposal for {escape(company)}</title><style>{_STYLE}</style></head><body>"

@@ -68,7 +68,7 @@ def test_the_backup_takes_over(pair, draft, db, steps, tries):
 
 
 def test_the_backup_must_pass_the_same_checks(pair, draft):
-    pair([DOWN, DOWN], [GOOD_DRAFT | {"deliverables": "Build for $9,999"}, GOOD_DRAFT])
+    pair([DOWN, DOWN], [GOOD_DRAFT | {"project_scope": "Build for $9,999"}, GOOD_DRAFT])
     assert draft()["content"]["used_fallback"] is True
 
 
@@ -140,7 +140,7 @@ def test_the_backup_is_priced_as_itself(pair, draft, db):
 
 
 def test_a_rewrite_can_use_the_backup_and_the_draft_stays_marked(pair, draft, sign_in):
-    main, _ = pair([GOOD_DRAFT, DOWN, DOWN], [{"body": "Better words."}])
+    main, _ = pair([GOOD_DRAFT, DOWN, DOWN], [{"body": "Better words. Not included: the ERP."}])
     done = draft()
     assert done["content"]["used_fallback"] is False
     sales = sign_in("sales")

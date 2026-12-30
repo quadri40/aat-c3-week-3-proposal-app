@@ -7,6 +7,24 @@ export interface User {
   role: Role;
 }
 
+export type Currency = "" | "USD" | "GBP" | "EUR" | "NGN";
+
+export interface Price {
+  description: string;
+  amount: string;
+}
+
+export interface Payment {
+  percent: number | null;
+  trigger: string;
+}
+
+export interface Milestone {
+  period: string;
+  name: string;
+  outcome: string;
+}
+
 export interface Intake {
   client_name: string;
   client_email: string;
@@ -17,8 +35,15 @@ export interface Intake {
   project_scope: string;
   goals_and_objectives: string;
   recommended_services: string;
+  milestones: Milestone[];
+  /** Notes printed under the milestones, and under the prices. */
   proposed_timeline: string;
+  currency: Currency;
+  price_items: Price[];
+  payments: Payment[];
+  support_items: Price[];
   estimated_pricing: string;
+  valid_days: number;
 }
 
 export type Status =
@@ -37,12 +62,23 @@ export type Status =
 
 export type Origin = "ai" | "ai_proposed" | "entered" | "template" | "missing" | "edited";
 
+/** With "Price" or "Amount" as its last heading, the last column holds money. */
+export interface Table {
+  title: string;
+  columns: string[];
+  rows: string[][];
+  total: string[] | null;
+}
+
 export interface Section {
   key: string;
   title: string;
   body: string;
   origin: Origin;
+  tables: Table[];
 }
+
+export type Outcome = "WON" | "LOST" | "NO_DECISION";
 
 export interface FailureDetail {
   code: string;
@@ -65,7 +101,8 @@ export type Action =
   | "decide"
   | "send"
   | "resolve"
-  | "revise";
+  | "revise"
+  | "record_outcome";
 
 export interface SourceFile {
   id: string;
@@ -91,6 +128,8 @@ export interface Extraction {
   filled: (keyof Intake)[];
   conflicts: { field: keyof Intake; suggested: string }[];
   questions: string[];
+  /** Price and timeline, word for word. A person turns them into figures. */
+  quotes: Partial<Record<"proposed_timeline" | "estimated_pricing", string>>;
 }
 
 export interface Submission {
@@ -101,6 +140,7 @@ export interface Submission {
   decided_by: string | null;
   decided_at: string | null;
   comment: string | null;
+  valid_until: string | null;
 }
 
 export interface Delivery {
@@ -138,7 +178,7 @@ export interface PublicProposal {
   company_name: string;
   salesperson_name: string;
   document_date: string;
-  sections: { key: string; title: string; body: string; verbatim: boolean }[];
+  sections: { key: string; title: string; body: string; verbatim: boolean; tables: Table[] }[];
   expires_at: string;
 }
 
@@ -165,6 +205,9 @@ export interface Proposal {
   revision: number;
   actions: Action[];
   blockers: string[];
+  /** Who confirmed each part the AI suggested. */
+  checks: Record<string, { name: string; at: string }>;
+  outcome: { outcome: Outcome; reason: string | null; at: string } | null;
   submission: Submission | null;
   deliveries: Delivery[];
   created_at: string;
@@ -178,8 +221,37 @@ export interface ProposalPage {
     client_name: string;
     company_name: string;
     updated_at: string;
+    owner_name: string;
+    revision: number;
+    value: string | null;
+    valid_until: string | null;
+    outcome: Outcome | null;
   }[];
   next_offset: number | null;
+}
+
+export type ListView = "all" | "active" | "sent" | "won" | "lost";
+
+export interface Attention {
+  proposal_id: string;
+  company_name: string;
+  client_name: string;
+  owner_name: string;
+  reason: string;
+  since: string;
+  valid_until: string | null;
+}
+
+export interface Dashboard {
+  attention: Attention[];
+  sales: {
+    open_values: { currency: Currency; text: string; count: number }[];
+    open_without_value: number;
+    won: number;
+    lost: number;
+    hours_to_send: number | null;
+  } | null;
+  approvals: { waiting: number; hours_to_decide: number | null } | null;
 }
 
 export interface HistoryEntry {
@@ -334,7 +406,9 @@ export const api = {
   me: () => request<User>("GET", "/auth/me"),
   login: (email: string, password: string) => request<User>("POST", "/auth/login", { email, password }),
   logout: () => request<void>("POST", "/auth/logout"),
-  proposals: (offset: number) => request<ProposalPage>("GET", `/proposals?offset=${offset}`),
+  proposals: (offset: number, view: ListView, words: string) =>
+    request<ProposalPage>("GET", `/proposals?${new URLSearchParams({ offset: String(offset), view, q: words })}`),
+  dashboard: () => request<Dashboard>("GET", "/proposals/dashboard"),
   proposal: (id: string) => request<Proposal>("GET", `/proposals/${id}`),
   history: (id: string) => request<HistoryEntry[]>("GET", `/proposals/${id}/history`),
   create: (intake: Intake) => request<Proposal>("POST", "/proposals", { intake }),
@@ -346,6 +420,10 @@ export const api = {
     request<Proposal>("PUT", `/proposals/${id}/sections/${key}`, { version, body }),
   rewriteSection: (id: string, version: number, key: string, instructions: string) =>
     request<Proposal>("POST", `/proposals/${id}/sections/${key}/rewrite`, { version, request: instructions }),
+  checkSection: (id: string, version: number, key: string, checked: boolean) =>
+    request<Proposal>("PUT", `/proposals/${id}/sections/${key}/check`, { version, checked }),
+  recordOutcome: (id: string, version: number, outcome: Outcome | null, reason: string) =>
+    request<Proposal>("PUT", `/proposals/${id}/outcome`, { version, outcome, reason }),
   submit: (id: string, version: number, confirmOutdated: boolean) =>
     request<Proposal>("POST", `/proposals/${id}/submit`, { version, confirm_outdated: confirmOutdated }),
   withdraw: (id: string, version: number) =>
@@ -381,7 +459,10 @@ export const api = {
 
 export const keys = {
   me: ["me"] as const,
+  /** Also the start of every list's key, and the dashboard's, so one change refreshes them all. */
   proposals: ["proposals"] as const,
+  proposalList: (view: ListView, words: string) => ["proposals", "list", view, words] as const,
+  dashboard: ["proposals", "dashboard"] as const,
   proposal: (id: string) => ["proposal", id] as const,
   history: (id: string) => ["history", id] as const,
   accesses: (id: string) => ["accesses", id] as const,

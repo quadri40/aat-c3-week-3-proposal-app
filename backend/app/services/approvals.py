@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -49,7 +49,7 @@ def submit(
         raise wrong_state(proposal, "Only a proposal in review can be submitted.")
     intake = proposals.ready_intake(proposal)
     sections = latest.sections["items"]
-    if problems := content.blockers(sections):
+    if problems := content.blockers(sections, proposal.checks):
         raise AppError(
             "PROPOSAL_INCOMPLETE",
             "Finish these before submitting: " + " ".join(problems),
@@ -66,11 +66,13 @@ def submit(
             proposal_id=str(proposal_id),
         )
     mail.check_recipient(intake.client_email, str(proposal_id))
+    today = datetime.now(UTC).date()
+    valid_until = today + timedelta(days=intake.valid_days)
     document = documents.Document(
         company_name=intake.company_name,
         salesperson_name=intake.salesperson_name,
-        document_date=datetime.now(UTC).date(),
-        sections=sections,
+        document_date=today,
+        sections=content.for_document(sections, valid_until),
     )
     db.commit()  # Don't hold a transaction open during the trial below.
     document.pdf()  # A trial, thrown away: problems should surface here, not when the client downloads.
@@ -88,6 +90,7 @@ def submit(
         recipient_name=intake.client_name,
         company_name=intake.company_name,
         salesperson_name=intake.salesperson_name,
+        valid_until=valid_until,
         submitted_by=user.id,
     )
     db.add(submission)
@@ -111,8 +114,13 @@ def submit(
 
 
 def withdraw(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> ProposalOut:
+    """Also after approval, for an offer that ran out before it was sent."""
     proposal = lock_own(db, user, proposal_id, version)
     submission = latest_submission(db, proposal_id)
+    if Status(proposal.status) in lifecycle.REOPENED_BY_EDITING:
+        reopen(db, proposal, user)
+        proposal.failure = None
+        return saved(db, user, proposal)
     if proposal.status != Status.PENDING_APPROVAL or submission is None:
         raise wrong_state(proposal, "This proposal isn't waiting for approval.")
     submission.state = SubmissionState.WITHDRAWN

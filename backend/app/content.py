@@ -1,13 +1,15 @@
 """What a proposal is made of: which parts the AI writes and which parts code writes."""
 
 import re
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from app import offer
 from app.schemas import Intake, ReadyIntake, fingerprint
 
-PROMPT_VERSION = "draft-2"
+PROMPT_VERSION = "draft-3"
 
 TITLES = {
     "introduction": "Introduction",
@@ -16,6 +18,8 @@ TITLES = {
     "deliverables": "Deliverables",
     "timeline": "Timeline",
     "pricing": "Pricing",
+    "client_needs": "What we need from you",
+    "success_measures": "How we'll measure success",
     "next_steps": "Next steps",
 }
 
@@ -24,8 +28,6 @@ FIELD_LABELS = {
     "project_scope": "Project scope",
     "goals_and_objectives": "Goals and objectives",
     "recommended_services": "Recommended services or deliverables",
-    "proposed_timeline": "Proposed timeline",
-    "estimated_pricing": "Estimated pricing",
 }
 
 SYSTEM_PROMPT = """You draft sections of a sales proposal for Koya Talent, for a salesperson to review.
@@ -42,6 +44,13 @@ that appears in the source.
 - Never promise a service level, guarantee, result or past achievement the source doesn't mention.
 - Deliverables may explain the recommended services in more detail, but must not add new ones.
 - The recommended approach may be your own suggestion, as long as it fits the scope and services.
+- You may also suggest what is not included, what we need from the client, and what we are assuming. The \
+salesperson checks each one. Suggest only what follows from this scope and these services, such as a nearby \
+piece of work the client might wrongly expect, or access we can't start without. Leave out boilerplate that \
+would fit any project. Never turn one into a new promise, fee, deadline or legal term.
+- Say when a deliverable is finished in a way the client could check for themselves, without inventing a \
+number or standard.
+- Measures of success come only from the goals the client stated. Never add a target or figure of your own.
 - Write [MISSING: what is absent] only where the salesperson left a listed field blank, or where the source \
 contradicts itself on something the client would notice. Also list it in missing_information. Never fill \
 such a gap with a plausible guess.
@@ -72,13 +81,25 @@ def with_files(system: str, version: str, found: list[tuple[str, str]]) -> tuple
     return (system + FILES_RULES, f"{version}+{FILES_VERSION}") if found else (system, version)
 
 
+class Deliverable(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    description: str
+    done_when: str
+
+
 class DraftOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     introduction: str
     project_scope: str
+    not_included: list[str]
     recommended_approach: str
-    deliverables: str
+    deliverables: list[Deliverable]
+    needed_from_client: list[str]
+    assumptions: list[str]
+    success_measures: list[str]
     missing_information: list[str]
 
 
@@ -96,9 +117,20 @@ def instruction(intake: Intake) -> str:
         "Draft these sections:",
         "- introduction: thank [[CLIENT_NAME]] for the conversation, then sum up what [[COMPANY_NAME]] needs "
         "and the goals. It must use [[COMPANY_NAME]] at least once.",
-        "- project_scope: what we will build or deliver.",
+        "- project_scope: what we will build or deliver. Don't list exclusions here.",
+        "- not_included: two to five things this project doesn't cover, that the client might otherwise "
+        "expect. Start with anything the source rules out. One short phrase each.",
         "- recommended_approach: how we suggest going about it.",
-        "- deliverables: a bullet list of what they will receive.",
+        "- deliverables: what they will receive, one entry for each recommended service. The name is a few "
+        'words. The description is one sentence. done_when finishes the sentence "Done when ...", without '
+        "repeating those words.",
+        "- needed_from_client: two to five things we need from them to do this work, such as access, a "
+        "decision or someone's time. One short sentence each.",
+        "- assumptions: up to four things we are taking as true that would change the work if they weren't. "
+        "One short sentence each. Empty if there are none worth stating.",
+        "- success_measures: up to four ways to tell the stated goals were met. One short sentence each. "
+        "Empty if no goals are given.",
+        "Write list entries as plain text, without bullets.",
     ]
     if absent:
         lines.append(
@@ -142,14 +174,72 @@ def check_draft(output: DraftOutput, source: str) -> list[str]:
     for field in ("introduction", "recommended_approach"):
         if not getattr(output, field).strip():
             problems.append(f"{field} is empty")
-    text = "\n".join(
-        (output.introduction, output.project_scope, output.recommended_approach, output.deliverables)
-    )
+    for field in ("not_included", "needed_from_client"):
+        if not any(item.strip() for item in getattr(output, field)):
+            problems.append(f"{field} is empty")
+    if any(not (d.name.strip() and d.done_when.strip()) for d in output.deliverables):
+        problems.append("Every deliverable needs a name and done_when")
+    # A line break would end the bullet, and turn the rest into something else.
+    short = [
+        *output.not_included,
+        *output.needed_from_client,
+        *output.assumptions,
+        *output.success_measures,
+        *(text for d in output.deliverables for text in d.model_dump().values()),
+    ]
+    if any("\n" in item.strip() for item in short):
+        problems.append("Write each list entry on one line")
+    text = "\n".join((output.introduction, output.project_scope, output.recommended_approach, *short))
     return problems + _text_problems(text, source)
 
 
+def _bullets(items: list[str]) -> str:
+    return "\n".join(f"- {item.strip()}" for item in items if item.strip())
+
+
+NOT_INCLUDED = "**Not included**"
+
+
+def scope_text(scope: str, not_included: list[str]) -> str:
+    return f"{scope.strip()}\n\n{NOT_INCLUDED}\n\n{_bullets(not_included)}"
+
+
+def _sentence(text: str) -> str:
+    text = text.strip()
+    return text if text.endswith((".", "!", "?")) else f"{text}."
+
+
+def deliverables_text(items: list[Deliverable]) -> str:
+    return _bullets(
+        [
+            " ".join(
+                part
+                for part in (
+                    f"**{d.name.strip().rstrip(':.')}:**",
+                    _sentence(d.description) if d.description.strip() else "",
+                    f"**Done when** {_sentence(d.done_when)}",
+                )
+                if part
+            )
+            for d in items
+        ]
+    )
+
+
+def client_needs_text(needed: list[str], assumptions: list[str]) -> str:
+    text = f"To do this well, we need:\n\n{_bullets(needed)}"
+    if assumed := _bullets(assumptions):
+        text += f"\n\n**What we're assuming**\n\n{assumed}\n\n"
+        text += "If any of this is different, tell us and we'll look at the plan again."
+    return text
+
+
+def _marker(what: str) -> str:
+    return f"[MISSING: {what}]"
+
+
 def missing_marker(field: str) -> str:
-    return f"[MISSING: {FIELD_LABELS[field]}]"
+    return _marker(FIELD_LABELS[field])
 
 
 # Changing any of these means the AI's text may no longer be right.
@@ -160,24 +250,37 @@ def source_fingerprint(intake: Intake) -> str:
     return fingerprint({field: getattr(intake, field) for field in AI_INPUTS})
 
 
-def entered_section(key: str, field: str, intake: Intake) -> dict[str, Any]:
+# Section -> the note printed under its tables, and what builds them.
+ENTERED = {
+    "timeline": ("proposed_timeline", offer.timeline),
+    "pricing": ("estimated_pricing", offer.pricing),
+}
+ENTERED_FIELDS = {
+    "milestones",
+    "proposed_timeline",
+    "currency",
+    "price_items",
+    "payments",
+    "support_items",
+    "estimated_pricing",
+}
+
+
+def entered_section(key: str, intake: Intake) -> dict[str, Any]:
     """Price and timeline: exactly what was typed, or a marker. Never touched by the AI."""
-    text = getattr(intake, field)
+    note, build = ENTERED[key]
+    tables, missing = build(intake)
     return {
         "key": key,
         "title": TITLES[key],
-        "body": text or missing_marker(field),
-        "origin": "entered" if text else "missing",
+        "body": "\n".join([*map(_marker, missing), getattr(intake, note)]).strip(),
+        "origin": "missing" if missing else "entered",
+        "tables": tables,
     }
 
 
-ENTERED = {"timeline": "proposed_timeline", "pricing": "estimated_pricing"}
-
-
 def with_entered(sections: list[dict[str, Any]], intake: Intake) -> list[dict[str, Any]]:
-    return [
-        entered_section(s["key"], ENTERED[s["key"]], intake) if s["key"] in ENTERED else s for s in sections
-    ]
+    return [entered_section(s["key"], intake) if s["key"] in ENTERED else s for s in sections]
 
 
 def replace_section(sections: list[dict[str, Any]], key: str, body: str, origin: str) -> list[dict[str, Any]]:
@@ -194,25 +297,83 @@ def gaps(sections: list[dict[str, Any]]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def blockers(sections: list[dict[str, Any]]) -> list[str]:
+# The AI suggested commitments here, so a person must say they have checked them.
+CONFIRMED = ("project_scope", "recommended_approach", "client_needs")
+# Left out of the document when blank.
+OPTIONAL = ("success_measures",)
+
+
+def old_layout(sections: list[dict[str, Any]]) -> bool:
+    """Written before proposals had milestones, exclusions and the rest."""
+    return all(s["key"] != "client_needs" for s in sections)
+
+
+def text_hash(section: dict[str, Any]) -> str:
+    return fingerprint(section["body"])
+
+
+def confirmed(sections: list[dict[str, Any]], checks: dict[str, Any]) -> dict[str, Any]:
+    """The checks that still hold: the text is the same as when it was checked."""
+    return {
+        s["key"]: checks[s["key"]]
+        for s in sections
+        if s["key"] in CONFIRMED and checks.get(s["key"], {}).get("hash") == text_hash(s)
+    }
+
+
+def blockers(sections: list[dict[str, Any]], checks: dict[str, Any]) -> list[str]:
     """Why this text can't go to an approver."""
+    if old_layout(sections):
+        return [
+            "This draft has the old layout. Fill in the milestones, prices and payments in the Details tab, "
+            "then generate it again."
+        ]
     problems = []
+    held = confirmed(sections, checks)
     for section in sections:
-        if _MARKER.search(section["body"]):
-            problems.append(f"{section['title']} still has missing information.")
-        elif not section["body"].strip():
-            problems.append(f"{section['title']} is empty.")
-        if _PLACEHOLDER.search(section["body"]):
-            problems.append(f"{section['title']} contains a leftover placeholder.")
+        key, title, body = section["key"], section["title"], section["body"]
+        if _MARKER.search(body):
+            problems.append(f"{title} still has missing information.")
+        elif not body.strip() and not section.get("tables") and key not in OPTIONAL:
+            problems.append(f"{title} is empty.")
+        elif key == "project_scope" and "not included" not in body.casefold():
+            problems.append(f'{title} doesn\'t say what is "not included".')
+        elif key == "deliverables" and "done when" not in body.casefold():
+            problems.append(f'{title} doesn\'t say when each one is "done when".')
+        elif key in CONFIRMED and key not in held:
+            problems.append(f"{title} needs your check.")
+        if _PLACEHOLDER.search(body):
+            problems.append(f"{title} contains a leftover placeholder.")
     return problems
 
 
-REWRITABLE = ("introduction", "project_scope", "recommended_approach", "deliverables")
-EDITABLE = (*REWRITABLE, "next_steps")
-# A section with nothing entered for it could only be guessed at.
-NEEDS_FIELD = {"project_scope": "project_scope", "deliverables": "recommended_services"}
+def for_document(sections: list[dict[str, Any]], valid_until: date | None) -> list[dict[str, Any]]:
+    """What the approver and the client read: no blank optional parts, and the end date in its place."""
+    shown = [s for s in sections if s["key"] not in OPTIONAL or s["body"].strip()]
+    if valid_until is None:
+        return shown
+    ends = f"This offer, including its prices, is open until {valid_until.day} {valid_until:%B %Y}."
+    return [s | {"body": f"{s['body']}\n\n{ends}"} if s["key"] == "next_steps" else s for s in shown]
 
-REWRITE_VERSION = "rewrite-1"
+
+REWRITABLE = (
+    "introduction",
+    "project_scope",
+    "recommended_approach",
+    "deliverables",
+    "client_needs",
+    "success_measures",
+)
+EDITABLE = (*REWRITABLE, "next_steps")
+AI_PROPOSED = ("recommended_approach", "client_needs")
+# A section with nothing entered for it could only be guessed at.
+NEEDS_FIELD = {
+    "project_scope": "project_scope",
+    "deliverables": "recommended_services",
+    "success_measures": "goals_and_objectives",
+}
+
+REWRITE_VERSION = "rewrite-2"
 REWRITE_PROMPT = (
     SYSTEM_PROMPT.replace(
         "You draft sections of a sales proposal", "You revise one section of a sales proposal"
@@ -245,9 +406,17 @@ def rewrite_documents(
     ]
 
 
+_KEEP = {
+    "introduction": " It must use [[COMPANY_NAME]] at least once.",
+    "project_scope": f' Keep the part that starts with "{NOT_INCLUDED}" at the end, as a bullet list.',
+    "deliverables": ' Keep one bullet for each deliverable, each ending with "**Done when** ..." and how the '
+    "client can tell.",
+    "client_needs": " Keep what we need and what we're assuming as separate bullet lists.",
+}
+
+
 def rewrite_instruction(key: str) -> str:
-    extra = " It must use [[COMPANY_NAME]] at least once." if key == "introduction" else ""
-    return f'Revise the section titled "{TITLES[key]}".{extra}'
+    return f'Revise the section titled "{TITLES[key]}".{_KEEP.get(key, "")}'
 
 
 def _text_problems(text: str, source: str) -> list[str]:
@@ -271,21 +440,36 @@ def check_rewrite(key: str):
             problems.append("body is empty")
         if key == "introduction" and not _names_company(output.body):
             problems.append("The section must mention [[COMPANY_NAME]]")
+        if key == "project_scope" and "not included" not in output.body.casefold():
+            problems.append(f"Keep the part that starts with {NOT_INCLUDED}")
+        if key == "deliverables" and any(
+            "done when" not in line.casefold() for line in output.body.splitlines() if line.startswith("- ")
+        ):
+            problems.append('Every deliverable must end with "**Done when** ..."')
         return problems
 
     return check
 
 
-def assemble(intake: ReadyIntake, draft: DraftOutput) -> tuple[list[dict[str, Any]], list[str]]:
+def next_steps(salesperson: str, contact: str) -> str:
+    write_to = f"{salesperson} at {contact}" if contact else salesperson
+    return (
+        f"1. Tell us you'd like to go ahead, or ask us anything first. Write to {write_to}.\n"
+        "2. We'll send you an agreement to sign.\n"
+        "3. Once it's signed, we'll agree a start date with you. The timeline above counts from that day.\n\n"
+        "If your needs change, we'll work with you to adjust the scope and pricing."
+    )
+
+
+def assemble(
+    intake: ReadyIntake, draft: DraftOutput, contact: str = ""
+) -> tuple[list[dict[str, Any]], list[str]]:
     """Combine the AI's text with the parts code owns. Returns sections and known gaps."""
     missing = [FIELD_LABELS[f] for f in FIELD_LABELS if not getattr(intake, f)]
-    for item in draft.missing_information:
-        if item.strip() and item.casefold() not in {m.casefold() for m in missing}:
-            missing.append(item.strip())
 
     def ai(field: str, text: str, origin: str = "ai") -> tuple[str, str]:
         # With nothing to go on, the AI's version could only be a guess.
-        if field in FIELD_LABELS and not getattr(intake, field):
+        if not getattr(intake, field):
             return missing_marker(field), "missing"
         return text.strip(), origin
 
@@ -293,22 +477,28 @@ def assemble(intake: ReadyIntake, draft: DraftOutput) -> tuple[list[dict[str, An
     if not intake.goals_and_objectives and "[MISSING" not in introduction:
         introduction += f"\n\n{missing_marker('goals_and_objectives')}"
 
+    measures = _bullets(draft.success_measures) if intake.goals_and_objectives else ""
     bodies: dict[str, tuple[str, str]] = {
         "introduction": (introduction, "ai"),
-        "project_scope": ai("project_scope", draft.project_scope),
+        "project_scope": ai("project_scope", scope_text(draft.project_scope, draft.not_included)),
         "recommended_approach": (draft.recommended_approach.strip(), "ai_proposed"),
-        "deliverables": ai("recommended_services", draft.deliverables),
+        "deliverables": ai("recommended_services", deliverables_text(draft.deliverables)),
         "timeline": ("", "entered"),
         "pricing": ("", "entered"),
-        "next_steps": (
-            "If you are happy with this proposal, we will send over an agreement to formalize the "
-            "engagement and start the project. If your needs change, we will work with you to adjust the "
-            "scope and pricing. You can reach us with any questions.",
-            "template",
-        ),
+        "client_needs": (client_needs_text(draft.needed_from_client, draft.assumptions), "ai_proposed"),
+        "success_measures": (measures, "ai"),
+        "next_steps": (next_steps(intake.salesperson_name, contact), "template"),
     }
-    sections = [
-        {"key": key, "title": TITLES[key], "body": body, "origin": origin}
-        for key, (body, origin) in bodies.items()
-    ]
-    return with_entered(sections, intake), missing
+    sections = with_entered(
+        [
+            {"key": key, "title": TITLES[key], "body": body, "origin": origin}
+            for key, (body, origin) in bodies.items()
+        ],
+        intake,
+    )
+    known = {m.casefold() for m in missing}
+    for item in [*gaps([s for s in sections if s["key"] in ENTERED]), *draft.missing_information]:
+        if item.strip() and item.strip().casefold() not in known:
+            missing.append(item.strip())
+            known.add(item.strip().casefold())
+    return sections, missing

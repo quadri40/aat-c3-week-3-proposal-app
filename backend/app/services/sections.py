@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -31,10 +32,54 @@ def _open(
     return proposal, latest
 
 
+def _section(sections: list[dict], key: str, proposal: Proposal) -> dict:
+    found = next((s for s in sections if s["key"] == key), None)
+    if found is None:  # The old layout has fewer sections.
+        raise wrong_state(proposal, "This draft doesn't have that section. Generate it again.")
+    return found
+
+
+def check(
+    db: Session, user: User, proposal_id: uuid.UUID, version: int, key: str, checked: bool
+) -> ProposalOut:
+    """The salesperson vouches for this exact text. Any change to it undoes that by itself."""
+    proposal, latest = _open(db, user, proposal_id, version, key, content.CONFIRMED)
+    sections = latest.sections["items"]
+    section = _section(sections, key, proposal)
+    held = content.confirmed(sections, proposal.checks)
+    if (key in held) == checked:
+        return present(db, user, proposal)
+    if Status(proposal.status) != Status.IN_REVIEW:
+        raise wrong_state(proposal, "This is already approved as it is.")
+    text_hash = content.text_hash(section)
+    if checked:
+        held[key] = {"hash": text_hash, "by": user.name, "at": datetime.now(UTC).isoformat()}
+    else:
+        del held[key]
+    proposal.checks = held
+    lifecycle.touch(proposal)
+    lifecycle.record(
+        db,
+        "content.section_checked" if checked else "content.section_unchecked",
+        proposal_id=proposal.id,
+        actor_id=user.id,
+        details={"section": key, "text_hash": text_hash},
+    )
+    return saved(db, user, proposal)
+
+
 def edit(db: Session, user: User, proposal_id: uuid.UUID, version: int, key: str, body: str) -> ProposalOut:
     proposal, latest = _open(db, user, proposal_id, version, key, content.EDITABLE)
+    if not body and key not in content.OPTIONAL:
+        raise AppError(
+            "SECTION_EMPTY",
+            "This section can't be left out. Write something, or cancel.",
+            status=422,
+            stage="editing",
+            proposal_id=str(proposal_id),
+        )
     sections = latest.sections["items"]
-    if next(s for s in sections if s["key"] == key)["body"] == body:
+    if _section(sections, key, proposal)["body"] == body:
         return present(db, user, proposal)
     approvals.reopen(db, proposal, user)
     lifecycle.touch(proposal)
@@ -56,8 +101,10 @@ def request_rewrite(
 ) -> ProposalOut:
     proposal, latest = _open(db, user, proposal_id, version, key, content.REWRITABLE)
     field = content.NEEDS_FIELD.get(key)
-    current = next(s for s in latest.sections["items"] if s["key"] == key)
-    if field and not proposal.intake.get(field) and current["origin"] == "missing":
+    current = _section(latest.sections["items"], key, proposal)
+    # A blank one was left out because there was nothing to write it from.
+    unwritten = current["origin"] == "missing" or not current["body"]
+    if field and not proposal.intake.get(field) and unwritten:
         raise AppError(
             "SECTION_HAS_NO_SOURCE",
             f'Fill in "{content.FIELD_LABELS[field]}" in the details, or write this section yourself. '
@@ -117,7 +164,7 @@ def rewrite(db: Session, job: Job) -> None:
     if owned is None or proposal is None:
         db.rollback()
         return
-    origin = "ai_proposed" if key == "recommended_approach" else "ai"
+    origin = "ai_proposed" if key in content.AI_PROPOSED else "ai"
     new = add_content(
         db,
         proposal,

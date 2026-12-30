@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -50,11 +51,15 @@ def test_complete_intake_becomes_a_draft(sign_in, provider, db):
     assert text["introduction"].startswith("Thank you, Dana Reyes. Acme Robotics Ltd")
     assert text["pricing"] == INTAKE["estimated_pricing"]
     assert text["timeline"] == INTAKE["proposed_timeline"]
-    assert "[[" not in json.dumps(proposal["content"])
+    assert "**Not included**\n\n- Changes to the ERP itself" in text["project_scope"]
+    assert "- **Integration build:** Links both systems. **Done when** invoices post." in text["deliverables"]
+    assert "Access to the ERP" in text["client_needs"] and "bank feed stays" in text["client_needs"]
+    assert "Sam Sales at sales@test.example" in text["next_steps"]
+    assert not re.search(r"\[\[[A-Z]", json.dumps(proposal["content"]))
     assert proposal["content"]["missing_information"] == []
 
     prompt = fake.prompts[0]
-    for secret in ("Dana", "Reyes", "Acme", "18,500", "6 weeks"):
+    for secret in ("Dana", "Reyes", "Acme", "15000", "Discovery", "6 weeks"):
         assert secret not in prompt
     assert db.scalar(select(AiUsage.cost_usd)) > 0
 
@@ -64,7 +69,9 @@ def test_gaps_are_marked_and_never_filled_by_the_ai(sign_in, provider):
         sign_in("sales"),
         provider,
         GOOD_DRAFT | {"missing_information": ["Who signs off the project"]},
-        proposed_timeline="",
+        milestones=[],
+        price_items=[],
+        payments=[],
         estimated_pricing="",
         recommended_services="",
         goals_and_objectives="",
@@ -75,7 +82,8 @@ def test_gaps_are_marked_and_never_filled_by_the_ai(sign_in, provider):
         assert text[key].startswith("[MISSING: ")
     assert "[MISSING: Goals and objectives]" in text["introduction"]
     assert "Who signs off the project" in proposal["content"]["missing_information"]
-    assert "Estimated pricing" in proposal["content"]["missing_information"]
+    assert {"Price", "Payment schedule", "Milestones"} <= set(proposal["content"]["missing_information"])
+    assert text["success_measures"] == ""  # Never guessed: it has nothing to go on.
 
 
 def test_required_details_block_generation(sign_in, db):
@@ -92,10 +100,13 @@ def test_required_details_block_generation(sign_in, db):
         "not json",
         GOOD_DRAFT | {"introduction": "Hello [[CEO_NAME]] of [[COMPANY_NAME]]"},
         GOOD_DRAFT | {"introduction": "Hello there"},
-        GOOD_DRAFT | {"deliverables": "Integration build for $9,999"},
+        GOOD_DRAFT | {"not_included": ["Anything over $9,999"]},
         GOOD_DRAFT | {"recommended_approach": "Done in 3 weeks"},
         GOOD_DRAFT | {"recommended_approach": "<script>x</script>"},
         GOOD_DRAFT | {"extra": "field"},
+        GOOD_DRAFT | {"needed_from_client": []},
+        GOOD_DRAFT | {"assumptions": ["One line\n# and a heading"]},
+        GOOD_DRAFT | {"deliverables": [{"name": "Build", "description": "x", "done_when": " "}]},
         Completion("{", "max_tokens", "claude-opus-5-6", 10, 10),
         Completion("", "refusal", "claude-opus-5-6", 10, 10),
         Completion("", "schema_enforcement_failed", "claude-opus-5-6", 10, 10),
@@ -301,7 +312,7 @@ def test_logs_do_not_contain_client_details(sign_in, provider, capsys):
         root.removeHandler(handler)
     output = "\n".join(lines)
     assert "job crashed" in output and "RuntimeError" in output
-    for secret in ("Dana", "Reyes", "Acme", "18,500"):
+    for secret in ("Dana", "Reyes", "Acme", "15000"):
         assert secret not in output
 
 

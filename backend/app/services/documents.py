@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app import pdf
+from app import content, pdf
 from app.errors import AppError, not_found
 from app.models import ProposalContent, Submission, User
 from app.schemas import fingerprint
@@ -34,7 +34,9 @@ def load(db: Session, submission: Submission) -> Document:
         company_name=submission.company_name,
         salesperson_name=submission.salesperson_name,
         document_date=submission.document_date,
-        sections=db.get_one(ProposalContent, submission.content_id).sections["items"],
+        sections=content.for_document(
+            db.get_one(ProposalContent, submission.content_id).sections["items"], submission.valid_until
+        ),
     )
     # Nothing in the app can change a locked version. If something did, don't show it as approved.
     if document.hash() != submission.document_hash:

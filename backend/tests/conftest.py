@@ -11,6 +11,8 @@ os.environ.update(
     OPENAI_API_KEY="",
     NOTES_WEBHOOK_SECRET="",
     EMBEDDINGS_MODE="simulated",
+    AI_DAILY_CAP_USD="3",
+    AI_TOTAL_CAP_USD="15",
 )
 
 import json
@@ -43,15 +45,34 @@ INTAKE = {
     "project_scope": "Automate invoicing between the ERP and the bank feed.",
     "goals_and_objectives": "Cut manual work for the finance team.",
     "recommended_services": "Integration build, staff training",
+    "milestones": [
+        {"period": "Weeks 1-2", "name": "Discovery", "outcome": "An agreed process map"},
+        {"period": "Weeks 3-6", "name": "Build", "outcome": "Invoices post without retyping"},
+    ],
     "proposed_timeline": "6 weeks, starting in January",
-    "estimated_pricing": "$18,500 fixed price",
+    "currency": "USD",
+    "price_items": [
+        {"description": "Integration build", "amount": "15000"},
+        {"description": "Staff training", "amount": "3500"},
+    ],
+    "payments": [{"percent": 50, "trigger": "On signing"}, {"percent": 50, "trigger": "On handover"}],
+    "support_items": [],
+    "estimated_pricing": "Prices exclude tax.",
+    "valid_days": 30,
 }
 
 GOOD_DRAFT = {
     "introduction": "Thank you, [[CLIENT_NAME]]. [[COMPANY_NAME]] loses 12 hours a week to invoicing.",
     "project_scope": "We will connect the ERP to the bank feed.",
     "recommended_approach": "We suggest starting with a short discovery phase.",
-    "deliverables": "- Integration build\n- Staff training",
+    "not_included": ["Changes to the ERP itself"],
+    "deliverables": [
+        {"name": "Integration build", "description": "Links both systems", "done_when": "invoices post"},
+        {"name": "Staff training", "description": "", "done_when": "the team has used it"},
+    ],
+    "needed_from_client": ["Access to the ERP"],
+    "assumptions": ["The bank feed stays as it is"],
+    "success_measures": ["The finance team spends less time on invoices"],
     "missing_information": [],
 }
 

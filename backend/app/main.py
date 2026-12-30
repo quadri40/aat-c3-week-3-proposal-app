@@ -87,10 +87,17 @@ async def on_app_error(_: Request, error: AppError) -> JSONResponse:
     return _respond(error)
 
 
+def _field(place: tuple[int | str, ...]) -> str:
+    """The form field's name. For a row in a table, also which row: price_items.0.amount."""
+    if "intake" in place[:-1]:
+        return ".".join(map(str, place[place.index("intake") + 1 :]))
+    return str(place[-1])
+
+
 @app.exception_handler(RequestValidationError)
 async def on_invalid_request(_: Request, exc: RequestValidationError) -> JSONResponse:
     fields = [
-        {"field": str(e["loc"][-1]), "message": e["msg"].removeprefix("Value error, ")} for e in exc.errors()
+        {"field": _field(e["loc"]), "message": e["msg"].removeprefix("Value error, ")} for e in exc.errors()
     ]
     return _respond(
         AppError(

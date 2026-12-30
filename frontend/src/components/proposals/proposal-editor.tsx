@@ -60,6 +60,8 @@ export function ProposalEditor({ id }: { id?: string }) {
       : null;
 
   const extraction = proposal?.extraction ?? null;
+  // Once a draft exists only the quotes are left, and those are shown beside the prices.
+  const toCheck = extraction && proposal?.status === "AWAITING_VERIFICATION" ? extraction : null;
   const filesPath = (proposalId: string) => `/proposals/${proposalId}/files`;
 
   /** Wait for the errors to render, then take the user to the first one. */
@@ -93,7 +95,7 @@ export function ProposalEditor({ id }: { id?: string }) {
         <h1 className="min-w-0 break-words text-2xl font-semibold">
           {proposal ? proposal.intake.company_name || "Untitled proposal" : "New proposal"}
         </h1>
-        {proposal && <StatusBadge status={proposal.status} />}
+        {proposal && <StatusBadge status={proposal.status} outcome={proposal.outcome?.outcome} />}
         {proposal && proposal.revision > 1 && <span className="text-sm text-muted">Revision {proposal.revision}</span>}
       </div>
 
@@ -125,18 +127,18 @@ export function ProposalEditor({ id }: { id?: string }) {
           <p>You can leave this page. The form will be filled in when it&apos;s ready.</p>
         </Notice>
       )}
-      {extraction && view === "details" && (
+      {toCheck && view === "details" && (
         <Notice tone="warn" title="Check the details we took from your notes">
           <p>
-            {extraction.conflicts.length > 0
+            {toCheck.conflicts.length > 0
               ? "Some differ from what you typed. Choose which is right for each one, then generate."
               : "Correct anything that's wrong, then generate."}
           </p>
-          {extraction.questions.length > 0 && (
+          {toCheck.questions.length > 0 && (
             <>
               <p>The notes left these unclear:</p>
               <ul className="list-disc pl-5">
-                {extraction.questions.map((question) => (
+                {toCheck.questions.map((question) => (
                   <li key={question}>{question}</li>
                 ))}
               </ul>
@@ -235,7 +237,7 @@ export function ProposalEditor({ id }: { id?: string }) {
                 {proposal?.content ? "Save and generate again" : "Save and generate"}
               </Button>
             )}
-            <Button variant="secondary" disabled={formLocked || (!!proposal && !draft.dirty)} onClick={draft.save}>
+            <Button variant="secondary" disabled={formLocked || (!!proposal && !draft.dirty)} onClick={() => draft.save() || showErrors()}>
               Save
             </Button>
             <span role="status" className="text-sm text-muted">

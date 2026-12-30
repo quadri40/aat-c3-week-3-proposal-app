@@ -62,7 +62,7 @@ class Extracted(BaseModel):
 
 
 def documents(intake: Intake, notes: str) -> list[tuple[str, str]]:
-    # A price or timeline already on the form stays here; code compares it with the notes.
+    # A price or timeline already on the form stays here. The AI has no need for it.
     entered = [f"{f}:\n{getattr(intake, f)}" for f in WRITTEN if getattr(intake, f)]
     return [("call_notes", notes), ("already_on_the_form", "\n\n".join(entered))]
 
@@ -116,7 +116,7 @@ def merge(intake: Intake, output: Extracted) -> tuple[Intake, dict[str, Any]]:
     filled, conflicts, changes = [], [], {}
     for field in FIELDS:
         new, current = getattr(found, field), getattr(intake, field)
-        if not new:
+        if not new or field in QUOTED:
             continue
         if not current:
             changes[field] = new
@@ -128,7 +128,16 @@ def merge(intake: Intake, output: Extracted) -> tuple[Intake, dict[str, Any]]:
         "filled": filled,
         "conflicts": conflicts,
         "questions": questions,
+        # For a person to turn into figures: we never read money or dates into the form ourselves.
+        "quotes": {field: getattr(found, field) for field in QUOTED if getattr(found, field)},
     }
+
+
+def only_quotes(report: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Nothing left to check, but the prices may still need typing in."""
+    if not report or not report.get("quotes"):
+        return None
+    return report | {"filled": [], "conflicts": [], "questions": []}
 
 
 def settle(report: dict[str, Any], fields: set[str]) -> dict[str, Any]:

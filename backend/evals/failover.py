@@ -26,10 +26,12 @@ from app.db import SessionLocal, engine
 from app.llm import gateway
 from app.main import app
 from app.models import AiUsage, ProviderHealth, Role, User
+from app.schemas import Intake
 from app.worker import run_once
 
 TIMEOUT = 0.4
 FAULTS = ("hang", "drop", "500", "529", "429", "401", "html", "cut_off", "refused")
+SAVED = Intake(**INTAKE).model_dump(mode="json")
 SECRETS = ("Dana", "Reyes", "Acme", "18,500")
 
 
@@ -175,7 +177,7 @@ def main() -> None:
             rows["completed"] += done["status"] == "IN_REVIEW"
             rows["by the backup, and marked"] += bool(done["content"] and done["content"]["used_fallback"])
             rows["main one was paused, so not asked"] += number % 5 >= 3 and not main_one.received
-            rows["details kept"] += done["intake"] == INTAKE
+            rows["details kept"] += done["intake"] == SAVED
             rows["client details leaked"] += any(s in "".join(backup.received) for s in SECRETS)
         results.append({"fault": fault, "runs": args.runs, **rows, "slowest_seconds": round(slowest, 2)})
 
@@ -191,7 +193,7 @@ def main() -> None:
             "GENERATION_FAILED",
             "LLM_PROVIDER_ERROR",
         )
-        both["details kept"] += failed["intake"] == INTAKE
+        both["details kept"] += failed["intake"] == SAVED
         main_one.fault = backup.fault = None
         forget_health()
         both["worked on a later try"] += draft(client, failed)["status"] == "IN_REVIEW"

@@ -41,7 +41,13 @@ def view(token: str, request: Request, db: Db, user_agent: Agent = "") -> Public
         salesperson_name=document.salesperson_name,
         document_date=document.document_date,
         sections=[
-            PublicSection(key=s["key"], title=s["title"], body=s["body"], verbatim=s["origin"] == "entered")
+            PublicSection(
+                key=s["key"],
+                title=s["title"],
+                body=s["body"],
+                verbatim=s["origin"] == "entered",
+                tables=s.get("tables", []),
+            )
             for s in document.sections
         ],
         expires_at=delivery.link_expires_at,

@@ -1,4 +1,5 @@
-import type { Intake, Origin, Role, Status } from "./api";
+import type { Intake, Outcome, Origin, Role, Status } from "./api";
+import { MAX_VALID_DAYS } from "./offer";
 
 type Tone = "neutral" | "busy" | "warn" | "danger" | "good";
 
@@ -34,6 +35,34 @@ export const ORIGIN: Record<Origin, string> = {
   edited: "Edited by hand",
 };
 
+export const OUTCOME: Record<Outcome, { label: string; tone: Tone }> = {
+  WON: { label: "Won", tone: "good" },
+  LOST: { label: "Lost", tone: "neutral" },
+  NO_DECISION: { label: "No decision", tone: "neutral" },
+};
+
+/** Why a proposal is on the "needs attention" list, and how pressing that is. */
+export const REASON: Record<string, { label: string; tone: Tone }> = {
+  delivery_failed: { label: "The email wasn't sent", tone: "danger" },
+  delivery_uncertain: { label: "Check whether the client got it", tone: "danger" },
+  bounced: { label: "The email didn't reach the client", tone: "danger" },
+  changes_requested: { label: "The approver asked for changes", tone: "warn" },
+  generation_failed: { label: "The draft wasn't generated", tone: "warn" },
+  notes_failed: { label: "The call notes weren't read", tone: "warn" },
+  check_details: { label: "Check the details from your call notes", tone: "warn" },
+  ready_to_send: { label: "Approved and ready to send", tone: "good" },
+  expired_unsent: { label: "The offer ended before it was sent", tone: "warn" },
+  expiring: { label: "The offer ends soon", tone: "warn" },
+  expired: { label: "The offer ended. What did the client decide?", tone: "neutral" },
+  approval_overdue: { label: "Waiting more than a working day", tone: "danger" },
+  approval_waiting: { label: "Waiting for your decision", tone: "warn" },
+};
+
+/** Suggested by the AI, so the salesperson must say they checked it. */
+export const NEEDS_CHECK = ["project_scope", "recommended_approach", "client_needs"];
+/** May be blank, and is then left out of the proposal. */
+export const OPTIONAL_SECTIONS = ["success_measures"];
+
 const EVENTS: Record<string, string> = {
   "proposal.created": "Proposal created",
   "proposal.received": "Created from a call transcript",
@@ -50,6 +79,9 @@ const EVENTS: Record<string, string> = {
   "content.section_edited": "Section edited",
   "content.section_rewritten": "Section rewritten by AI",
   "content.details_synced": "Price or timeline updated in the draft",
+  "content.section_checked": "Suggested section checked",
+  "content.section_unchecked": "Section check taken back",
+  "outcome.recorded": "Outcome recorded",
   "rewrite.requested": "Section rewrite requested",
   "rewrite.succeeded": "Section rewrite finished",
   "rewrite.failed": "Section rewrite failed",
@@ -57,7 +89,7 @@ const EVENTS: Record<string, string> = {
   "approval.withdrawn": "Taken back from approval",
   "approval.approved": "Approved",
   "approval.rejected": "Changes requested",
-  "approval.cancelled": "Approval cancelled by an edit",
+  "approval.cancelled": "Approval cancelled",
   "delivery.requested": "Sending started",
   "delivery.resent_by_person": "Sent again after checking",
   "delivery.accepted": "Email accepted for delivery",
@@ -102,13 +134,24 @@ export const EMPTY_INTAKE: Intake = {
   project_scope: "",
   goals_and_objectives: "",
   recommended_services: "",
+  milestones: [],
   proposed_timeline: "",
+  currency: "",
+  price_items: [],
+  payments: [],
+  support_items: [],
   estimated_pricing: "",
+  valid_days: MAX_VALID_DAYS,
 };
 
 export type IntakeField = keyof Intake;
+/** Fields that are one piece of text. */
+export type TextField = Exclude<
+  IntakeField,
+  "milestones" | "currency" | "price_items" | "payments" | "support_items" | "valid_days"
+>;
 
-export const REQUIRED: readonly IntakeField[] = [
+export const REQUIRED: readonly TextField[] = [
   "client_name",
   "client_email",
   "company_name",
@@ -117,10 +160,17 @@ export const REQUIRED: readonly IntakeField[] = [
 ];
 
 /** What must be known before any text goes to a provider, so it can be hidden. */
-export const IDENTITY: readonly IntakeField[] = ["client_name", "client_email", "company_name", "salesperson_name"];
+export const IDENTITY: readonly TextField[] = ["client_name", "client_email", "company_name", "salesperson_name"];
 
 export const formatTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+
+/** Median waits. Nobody plans around minutes, or tenths of a long wait. */
+export function formatHours(hours: number): string {
+  if (hours < 1) return "Under 1 hour";
+  const [amount, unit] = hours < 48 ? [Math.round(hours), "hour"] : [Math.round(hours / 24), "day"];
+  return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
+}
 
 export const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(iso));

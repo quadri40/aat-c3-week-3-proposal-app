@@ -49,52 +49,62 @@ def test_fills_empty_fields_and_waits_for_a_person(start, provider):
     fake = provider(FOUND)
     done = extract(sales, p)
     assert done["status"] == "AWAITING_VERIFICATION"
-    assert done["intake"]["estimated_pricing"] == "$18,500 fixed price"
+    assert done["extraction"]["quotes"] == {
+        "proposed_timeline": "about six weeks from January",
+        "estimated_pricing": "$18,500 fixed price",
+    }
+    assert done["intake"]["estimated_pricing"] == "" and done["intake"]["price_items"] == []
     assert done["intake"]["date_of_call"] == "2026-12-20"
     assert done["intake"]["client_needs_summary"].startswith("Acme Robotics loses")
-    assert "estimated_pricing" in done["extraction"]["filled"]
+    assert "date_of_call" in done["extraction"]["filled"]
     assert "Dana" not in fake.prompts[0] and "Acme" not in fake.prompts[0]
 
 
 def test_never_overwrites_what_was_typed(start, provider):
-    sales, p = start(estimated_pricing="$20,000", proposed_timeline="About six  weeks from January")
-    fake = provider(FOUND)
+    rows = [{"description": "Build", "amount": "20000"}]
+    sales, p = start(project_scope="A phone app.", price_items=rows, client_needs_summary="x " * 9)
+    found = FOUND | {"client_needs_summary": " X " * 9}
+    fake = provider(found)
     done = extract(sales, p)
-    assert done["intake"]["estimated_pricing"] == "$20,000"
+    assert done["intake"]["project_scope"] == "A phone app." and done["intake"]["price_items"] == rows
     # The same words with different spacing or capitals aren't a disagreement.
     assert done["extraction"]["conflicts"] == [
-        {"field": "estimated_pricing", "suggested": "$18,500 fixed price"}
+        {"field": "project_scope", "suggested": "Link the ERP to the bank feed."}
     ]
-    assert "$20,000" not in fake.prompts[0]
+    assert "20000" not in fake.prompts[0]
 
 
-@pytest.mark.parametrize(("use", "price"), [("form", "$20,000"), ("notes", "$18,500 fixed price")])
-def test_disagreements_are_settled_before_generating(start, provider, use, price):
-    sales, p = start(estimated_pricing="$20,000")
+@pytest.mark.parametrize(
+    ("use", "scope"), [("form", "A phone app."), ("notes", "Link the ERP to the bank feed.")]
+)
+def test_disagreements_are_settled_before_generating(start, provider, use, scope):
+    sales, p = start(project_scope="A phone app.")
     provider(FOUND, GOOD_DRAFT)
     done = extract(sales, p)
     url = f"/api/proposals/{p['id']}"
     r = sales.post(f"{url}/generate", json={"version": done["version"]})
     assert r.json()["error"]["code"] == "CONFLICTS_OPEN"
-    done = sales.post(
-        f"{url}/conflicts/estimated_pricing", json={"version": done["version"], "use": use}
-    ).json()
-    assert done["intake"]["estimated_pricing"] == price and done["extraction"]["conflicts"] == []
+    done = sales.post(f"{url}/conflicts/project_scope", json={"version": done["version"], "use": use}).json()
+    assert done["intake"]["project_scope"] == scope and done["extraction"]["conflicts"] == []
     assert sales.post(f"{url}/generate", json={"version": done["version"]}).status_code == 202
     drain()
     after = sales.get(url).json()
-    assert after["status"] == "IN_REVIEW" and after["extraction"] is None
+    assert after["status"] == "IN_REVIEW"
+    # The exact words stay beside the price rows, which still need filling in.
+    left = after["extraction"]
+    assert left["quotes"]["estimated_pricing"] == "$18,500 fixed price"
+    assert not (left["filled"] or left["conflicts"] or left["questions"])
 
 
 def test_typing_a_new_value_settles_the_disagreement(start, provider):
-    sales, p = start(estimated_pricing="$20,000")
+    sales, p = start(project_scope="A phone app.")
     provider(FOUND)
     done = extract(sales, p)
-    intake = done["intake"] | {"estimated_pricing": "$19,000", "project_scope": "Mine"}
+    intake = done["intake"] | {"project_scope": "Mine", "date_of_call": "2026-12-19"}
     r = sales.put(f"/api/proposals/{p['id']}/intake", json={"version": done["version"], "intake": intake})
     report = r.json()["extraction"]
-    assert report["conflicts"] == [] and "project_scope" not in report["filled"]
-    assert "proposed_timeline" in report["filled"]
+    assert report["conflicts"] == [] and "date_of_call" not in report["filled"]
+    assert "client_needs_summary" in report["filled"]
 
 
 @pytest.mark.parametrize(
@@ -159,11 +169,12 @@ def test_notes_are_private_and_only_read_before_the_first_draft(start, provider,
 
 
 def test_audit_log_names_fields_but_not_their_values(start, provider, db):
-    sales, p = start(estimated_pricing="$20,000")
+    sales, p = start(project_scope="A phone app.")
     provider(FOUND)
     extract(sales, p)
     entry = db.scalar(select(AuditEntry).where(AuditEntry.event == "extraction.succeeded"))
-    assert entry.details["conflicts"] == ["estimated_pricing"]
+    assert entry.details["conflicts"] == ["project_scope"]
+    assert entry.details["quoted"] == ["estimated_pricing", "proposed_timeline"]
     assert "18,500" not in str(entry.details)
 
 
@@ -185,7 +196,7 @@ def test_simulated_mode_covers_every_step(start, monkeypatch):
     sales, p = start()
     url = f"/api/proposals/{p['id']}"
     done = extract(sales, p, "Acme needs help with invoicing.\nPricing: $5,000\nServices: Integration build")
-    assert done["intake"]["estimated_pricing"] == "$5,000"
+    assert done["extraction"]["quotes"]["estimated_pricing"] == "$5,000"
     sales.post(f"{url}/generate", json={"version": done["version"]})
     drain()
     done = sales.get(url).json()

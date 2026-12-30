@@ -1,5 +1,5 @@
-import type { Status } from "@/lib/api";
-import { STATUS } from "@/lib/labels";
+import type { Outcome, Status } from "@/lib/api";
+import { OUTCOME, STATUS } from "@/lib/labels";
 
 const TONES = {
   neutral: "bg-canvas text-ink border-line",
@@ -9,11 +9,20 @@ const TONES = {
   good: "bg-brand text-white border-brand",
 } as const;
 
-export function StatusBadge({ status }: { status: Status }) {
-  const { label, tone } = STATUS[status];
+interface BadgeProps {
+  label: string;
+  tone: keyof typeof TONES;
+}
+
+export function Badge({ label, tone }: BadgeProps) {
   return (
     <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>
       {label}
     </span>
   );
+}
+
+/** Once the client has decided, that says more than "Sent". */
+export function StatusBadge({ status, outcome }: { status: Status; outcome?: Outcome | null }) {
+  return <Badge {...(outcome ? OUTCOME[outcome] : STATUS[status])} />;
 }

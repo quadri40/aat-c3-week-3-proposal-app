@@ -32,6 +32,16 @@ cp backend/.env.example backend/.env
 docker compose run --rm api sh -c "alembic upgrade head && python -m app.seed"
 ```
 
+Optional: add eight sample proposals, so the home page has something to show. There is one or more at each main stage,
+from draft to won and lost, all for `sales@demo.example`.
+
+```bash
+docker compose run --rm api python -m app.seed_demo
+```
+
+The clients are made up. It uses simulated AI and email whatever `backend/.env` says, so it costs nothing and sends
+nothing. Running it again adds nothing, and it refuses to run in production.
+
 ```bash
 docker compose up --build
 ```

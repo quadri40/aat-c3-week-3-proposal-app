@@ -1,19 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError, keys, type Intake, type Proposal, type Status } from "@/lib/api";
-import { EMPTY_INTAKE, IDENTITY, REQUIRED, type IntakeField } from "@/lib/labels";
+import { EMPTY_INTAKE, IDENTITY, REQUIRED, type IntakeField, type TextField } from "@/lib/labels";
+import { badAmount } from "@/lib/offer";
 import { useUnsavedWarning } from "@/lib/use-unsaved-warning";
 
-export type FieldErrors = Partial<Record<IntakeField, string>>;
+/** By field name. For a row, also which one and which part: price_items.0.amount. */
+export type FieldErrors = Record<string, string | undefined>;
 
 const POLL_MS = 1500;
 const BUSY: Status[] = ["EXTRACTING", "GENERATING", "DELIVERING"];
 
 function sameIntake(a: Intake, b: Intake) {
-  return (Object.keys(EMPTY_INTAKE) as IntakeField[]).every((key) => a[key] === b[key]);
+  return (Object.keys(EMPTY_INTAKE) as IntakeField[]).every((key) => same(a[key], b[key]));
 }
 
-function missingFields(intake: Intake, needed: readonly IntakeField[], message: string): FieldErrors {
+/** Rows are lists of plain values, always with their parts in the same order. */
+function same(a: Intake[IntakeField], b: Intake[IntakeField]) {
+  return typeof a === "object" && a !== null ? JSON.stringify(a) === JSON.stringify(b) : a === b;
+}
+
+function amountErrors(intake: Intake): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const field of ["price_items", "support_items"] as const) {
+    intake[field].forEach((row, index) => {
+      if (badAmount(row.amount)) errors[`${field}.${index}.amount`] = "Use a plain number, such as 18,500.00";
+    });
+  }
+  return errors;
+}
+
+function missingFields(intake: Intake, needed: readonly TextField[], message: string): FieldErrors {
   const blank = needed.filter((field) => !intake[field]?.trim());
   return Object.fromEntries(blank.map((field) => [field, message]));
 }
@@ -93,11 +110,11 @@ export function useProposalDraft(initialId: string | undefined, salesperson: str
   const error = all.find((mutation) => mutation.error)?.error ?? null;
 
   /** Clears old messages, and marks what is blank. False means nothing should be sent. */
-  function ready(needed: readonly IntakeField[], message: string): boolean {
+  function ready(needed: readonly TextField[], message: string): boolean {
     all.forEach((mutation) => mutation.reset());
-    const missing = missingFields(intake, needed, message);
-    setLocalErrors(missing);
-    return Object.keys(missing).length === 0;
+    const wrong = { ...missingFields(intake, needed, message), ...amountErrors(intake) };
+    setLocalErrors(wrong);
+    return Object.keys(wrong).length === 0;
   }
   const serverErrors: FieldErrors =
     error instanceof ApiError
@@ -113,19 +130,23 @@ export function useProposalDraft(initialId: string | undefined, salesperson: str
     fieldErrors: { ...serverErrors, ...localErrors },
     busy: all.some((mutation) => mutation.isPending),
     saved: save.isSuccess && !dirty,
-    change(field: IntakeField, value: string) {
-      setIntake((current) => ({ ...current, [field]: field === "date_of_call" ? value || null : value }));
-      setLocalErrors((current) => ({ ...current, [field]: undefined }));
+    change<Name extends IntakeField>(field: Name, value: Intake[Name]) {
+      setIntake((current) => ({ ...current, [field]: value }));
+      setLocalErrors((current) =>
+        // Removing a row moves the ones after it, so none of a table's messages can be trusted.
+        Object.fromEntries(Object.entries(current).filter(([name]) => name.split(".")[0] !== field)),
+      );
     },
     /** True while this field holds typing that isn't saved yet. */
-    changed: (field: IntakeField) => intake[field] !== base.intake[field],
-    save() {
-      ready([], "");
+    changed: (field: IntakeField) => !same(intake[field], base.intake[field]),
+    /** Returns false when something can't be saved as typed. */
+    save(): boolean {
+      if (!ready([], "")) return false;
       save.mutate();
+      return true;
     },
     settle(field: IntakeField, use: "form" | "notes") {
-      ready([], "");
-      settle.mutate({ field, use });
+      if (ready([], "")) settle.mutate({ field, use });
     },
     extract(notes: string): boolean {
       if (!ready(IDENTITY, "We need this first, so we can hide it from the AI.")) return false;

@@ -606,7 +606,7 @@ def test_file_cannot_close_its_own_tag(proposal, provider):
 
 def test_rewrite_uses_files_too(proposal, provider):
     sales, p, path = proposal
-    fake = provider(GOOD_DRAFT, {"body": "Invoices arrive by fax today."})
+    fake = provider(GOOD_DRAFT, {"body": "Invoices arrive by fax today. Not included: the ERP."})
     done = generate(sales, p)
     upload(sales, path)
     drain()

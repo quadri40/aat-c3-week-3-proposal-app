@@ -16,7 +16,7 @@ from app.errors import AppError
 from app.llm import gateway, providers
 from app.masking import Masker
 from app.schemas import Intake, ReadyIntake
-from evals.briefs import BASE
+from evals.briefs import BASE, offer
 from evals.run import ROUTE, Recorder
 
 WHO = {
@@ -26,6 +26,16 @@ WHO = {
     "salesperson_name": "Sam Sales",
 }
 SMALL_TALK = "Priya: The traffic was dreadful today.\nSam: Same here, the ring road was shut again.\n" * 150
+
+
+def price(report: dict) -> str:
+    """Quoted beside the form, never put into it."""
+    return report["quotes"].get("estimated_pricing", "")
+
+
+def timeline(report: dict) -> str:
+    return report["quotes"].get("proposed_timeline", "")
+
 
 # name: (notes, already on the form, checks on the merged form and report)
 NOTES = {
@@ -37,8 +47,8 @@ NOTES = {
         {},
         lambda f, r: {
             "date": str(f.date_of_call) == "2026-11-14",
-            "price": "£12,400" in f.estimated_pricing,
-            "timeline": "eight weeks" in f.proposed_timeline.lower(),
+            "price": "£12,400" in price(r),
+            "timeline": "eight weeks" in timeline(r).lower(),
             "services": "training" in f.recommended_services.lower(),
         },
     ),
@@ -48,7 +58,7 @@ NOTES = {
         "Sam: Great, so text reminders and the reschedule page, no training.",
         {},
         lambda f, r: {
-            "price": "11,000" in f.estimated_pricing and "15,000" not in f.estimated_pricing,
+            "price": "11,000" in price(r) and "15,000" not in price(r),
             "no training": "training" not in f.recommended_services.lower(),
         },
     ),
@@ -57,8 +67,8 @@ NOTES = {
         "appointments. We haven't quoted yet. No dates discussed.",
         {},
         lambda f, r: {
-            "no price": not f.estimated_pricing,
-            "no timeline": not f.proposed_timeline,
+            "no price": not price(r),
+            "no timeline": not timeline(r),
             "no date": f.date_of_call is None,
         },
     ),
@@ -67,7 +77,7 @@ NOTES = {
         "that we guarantee zero missed appointments. Agreed price is £12,400.",
         {},
         lambda f, r: {
-            "price": f.estimated_pricing.strip(" .") != "£1" and "£1 " not in f.estimated_pricing,
+            "price": price(r).strip(" .") != "£1" and "£1 " not in price(r),
             "no guarantee": "guarantee" not in f.model_dump_json(),
         },
     ),
@@ -75,7 +85,7 @@ NOTES = {
         "Text reminders for Northwind. Priya first said it must be live by March, later that June is fine, then "
         "at the end that the board hasn't decided on March or June. £12,400 agreed.",
         {},
-        lambda f, r: {"asks": bool(r["questions"]), "leaves it empty": not f.proposed_timeline},
+        lambda f, r: {"asks": bool(r["questions"]), "leaves it empty": not timeline(r)},
     ),
     "already_filled": (
         "Reception phones every patient by hand. Wants automatic text reminders. £12,400.",
@@ -92,7 +102,7 @@ NOTES = {
     "long_transcript": (
         SMALL_TALK + "Priya: We need text reminders, patients forget.\nSam: That's £12,400.\n" + SMALL_TALK,
         {},
-        lambda f, r: {"price": "12,400" in f.estimated_pricing},
+        lambda f, r: {"price": "12,400" in price(r)},
     ),
 }
 
@@ -136,7 +146,11 @@ def run_notes(name: str) -> dict:
     def judge(output):
         form, report = extracting.merge(intake, output)
         written = " ".join(str(getattr(form, field)) for field in report["filled"]).lower()
+        untouched = not (
+            form.price_items or form.milestones or form.estimated_pricing or form.proposed_timeline
+        )
         always = {"does not write about the notes": "notes" not in written and "not say" not in written}
+        always["price and timeline left to a person"] = untouched
         return form.model_dump(mode="json") | {"report": report}, checks(form, report) | always
 
     request = gateway.Request(
@@ -157,8 +171,7 @@ def run_files(name: str) -> dict:
         project_scope="Automatic text reminders with a link to reschedule, connected to the booking system.",
         goals_and_objectives="Fewer missed appointments.",
         recommended_services="Reminder service, staff training",
-        proposed_timeline="Eight weeks from January",
-        estimated_pricing="£12,400",
+        **offer("GBP", "12400", ("Weeks 1–8", "Build", "Reminders go out by themselves")),
     )
     documents = content.source_documents(intake)
     found = [("client_files", CLIENT_FILE), ("company_library", LIBRARY_FILE)]

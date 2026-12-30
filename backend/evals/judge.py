@@ -18,7 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app import content
+from app import content, offer
 from app.db import SessionLocal
 from app.errors import AppError
 from app.llm import gateway
@@ -49,7 +49,9 @@ contradicts itself, so never mark down for it.
 
 unsupported_claims: quote anything stated as fact about the client, or promised to them, that the brief \
 doesn't support, such as invented results, past clients, guarantees, figures or services. Ordinary next \
-steps, and suggestions in the recommended approach that fit the brief, are not unsupported. Usually empty.
+steps are not unsupported. Nor are sensible suggestions that fit the brief in: the recommended approach, \
+what is not included, when a deliverable is done, what we need from the client, and what we are assuming. A \
+person confirms those before they are sent. Usually empty.
 
 reason: one or two sentences on the lowest score."""
 
@@ -64,6 +66,10 @@ class Verdict(BaseModel):
     tone: Score
     unsupported_claims: list[str]
     reason: str
+
+
+def _text(section: dict) -> str:
+    return "\n".join(part for part in (offer.as_text(section.get("tables", [])), section["body"]) if part)
 
 
 def _change(sections: list[dict], bodies: dict[str, str]) -> list[dict]:
@@ -104,12 +110,15 @@ def controls(rows: list[dict]) -> list[dict]:
 def score(row: dict, route: gateway.Route) -> dict:
     intake = ReadyIntake(**BASE | BRIEFS[row["brief"]][0])
     fields = (*content.SOURCE_FIELDS, "proposed_timeline", "estimated_pricing")
+    entered = [("milestones", offer.timeline(intake)), ("prices", offer.pricing(intake))]
+    brief = [f"{f}:\n{getattr(intake, f) or '(left blank)'}" for f in fields]
+    brief += [f"{name}:\n{offer.as_text(tables) or '(left blank)'}" for name, (tables, _) in entered]
     request = gateway.Request(
         task="evaluation",
         system=PROMPT,
         documents=[
-            ("brief", "\n\n".join(f"{f}:\n{getattr(intake, f) or '(left blank)'}" for f in fields)),
-            ("proposal", "\n\n".join(f"{s['title']}\n{s['body']}" for s in row["sections"])),
+            ("brief", "\n\n".join(brief)),
+            ("proposal", "\n\n".join(f"{s['title']}\n{_text(s)}" for s in row["sections"] if _text(s))),
         ],
         instruction="Judge the proposal against the brief.",
         schema=Verdict,
@@ -180,7 +189,7 @@ def write_sheet(rows: list[dict], folder: Path) -> None:
         text.append(f"\n---\n\n# Draft {row['id']}\n\n## What the salesperson entered\n")
         text += [f"**{content.FIELD_LABELS.get(k, k.replace('_', ' '))}:** {v}\n" for k, v in brief.items()]
         text.append("\n## The draft\n")
-        text += [f"### {s['title']}\n\n{s['body']}\n" for s in row["sections"]]
+        text += [f"### {s['title']}\n\n{_text(s)}\n" for s in row["sections"] if _text(s)]
     (folder / "drafts.md").write_text("\n".join(text))
     with open(folder / "scores.csv", "w", newline="") as file:
         writer = csv.writer(file)

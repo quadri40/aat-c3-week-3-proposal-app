@@ -1,9 +1,62 @@
 import type { ReactNode } from "react";
 import Markdown from "react-markdown";
+import type { Table } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
 
-/** Formatted text, or text shown exactly as it was typed. */
-export function SectionBody({ body, verbatim }: { body: string; verbatim: boolean }) {
+/** Prices, payments and milestones, as our own code laid them out. */
+function SectionTable({ table }: { table: Table }) {
+  const money = ["Price", "Amount"].includes(table.columns.at(-1) ?? "");
+  const cell = (index: number) =>
+    `py-2 align-top break-words ${money && index === table.columns.length - 1 ? "whitespace-nowrap pl-4 text-right tabular-nums" : "pr-4"}`;
+  return (
+    <table className="w-full border-collapse text-left">
+      {table.title && <caption className="pb-1 text-left font-medium">{table.title}</caption>}
+      <thead>
+        <tr className="border-b border-line text-sm text-muted">
+          {table.columns.map((name, index) => (
+            <th key={name} scope="col" className={`font-medium ${cell(index)}`}>
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row, line) => (
+          <tr key={line} className="border-b border-line">
+            {row.map((text, index) => (
+              <td key={index} className={cell(index)}>
+                {text}
+              </td>
+            ))}
+          </tr>
+        ))}
+        {table.total && (
+          <tr className="border-t-2 border-ink font-semibold">
+            {table.total.map((text, index) => (
+              <td key={index} className={cell(index)}>
+                {text}
+              </td>
+            ))}
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+/** Tables first, then formatted text, or text shown exactly as it was typed. */
+export function SectionBody({ body, verbatim, tables = [] }: { body: string; verbatim: boolean; tables?: Table[] }) {
+  return (
+    <>
+      {tables.map((table, index) => (
+        <SectionTable key={index} table={table} />
+      ))}
+      {body && <SectionText body={body} verbatim={verbatim} />}
+    </>
+  );
+}
+
+function SectionText({ body, verbatim }: { body: string; verbatim: boolean }) {
   if (verbatim) return <p className="whitespace-pre-wrap break-words">{body}</p>;
   return (
     <div className="prose-proposal max-w-prose break-words leading-relaxed">
@@ -18,7 +71,7 @@ interface ProposalDocumentProps {
     company_name: string;
     salesperson_name: string;
     document_date: string;
-    sections: { key: string; title: string; body: string; verbatim: boolean; note?: ReactNode }[];
+    sections: { key: string; title: string; body: string; verbatim: boolean; tables?: Table[]; note?: ReactNode }[];
   };
 }
 
@@ -41,7 +94,7 @@ export function ProposalDocument({ document, titleAs: Title }: ProposalDocumentP
             <SectionTitle className="text-lg font-semibold">{section.title}</SectionTitle>
             {section.note}
           </div>
-          <SectionBody body={section.body} verbatim={section.verbatim} />
+          <SectionBody body={section.body} verbatim={section.verbatim} tables={section.tables} />
         </section>
       ))}
     </article>

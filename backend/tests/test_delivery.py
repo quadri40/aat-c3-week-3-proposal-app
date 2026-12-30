@@ -4,7 +4,7 @@ import hmac
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 import httpx2
@@ -109,7 +109,13 @@ def test_send_once_with_a_working_private_link(approved, resend):
     client = TestClient(app)
     page = client.get(f"/api/public/proposals/{token}").json()
     assert page["company_name"] == "Acme Robotics Ltd"
-    assert [s["body"] for s in page["sections"]] == [s["body"] for s in p["content"]["sections"]]
+    locked = sales.get(url(p, f"submissions/{p['submission']['id']}")).json()
+    assert [(s["body"], s["tables"]) for s in page["sections"]] == [
+        (s["body"], s["tables"]) for s in locked["sections"]
+    ]
+    assert "Sam Sales" not in json.dumps([s for s in page["sections"] if s["key"] == "project_scope"])
+    ends = date.fromisoformat(p["submission"]["valid_until"])
+    assert f"open until {ends.day} {ends:%B %Y}" in sent["text"]
     assert "origin" not in json.dumps(page) and "claude" not in json.dumps(page)
     file = client.get(f"/api/public/proposals/{token}/pdf")
     assert file.content.startswith(b"%PDF-") and "attachment" in file.headers["content-disposition"]

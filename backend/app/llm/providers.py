@@ -246,7 +246,17 @@ class SimulatedProvider:
             "project_scope": source("project_scope"),
             "recommended_approach": "[Simulated draft] We suggest starting with a short discovery phase, "
             "then building in small steps with regular reviews.",
-            "deliverables": source("recommended_services"),
+            "not_included": ["[Simulated draft] Anything outside the scope above"],
+            "deliverables": [
+                {"name": name.strip(), "description": "", "done_when": "you have tried it and agree it works"}
+                for name in re.split(r"[,;\n]", source("recommended_services"))
+                if name.strip()
+            ],
+            "needed_from_client": [
+                "[Simulated draft] One person who can answer questions and make decisions"
+            ],
+            "assumptions": ["[Simulated draft] The systems involved stay as they are during the work"],
+            "success_measures": [line for line in goals.splitlines() if line.strip()],
             "missing_information": [],
         }
 

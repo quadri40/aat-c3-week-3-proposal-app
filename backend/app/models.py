@@ -61,6 +61,12 @@ class SubmissionState(enum.StrEnum):
     CANCELLED = "CANCELLED"
 
 
+class Outcome(enum.StrEnum):
+    WON = "WON"
+    LOST = "LOST"
+    NO_DECISION = "NO_DECISION"
+
+
 class FileState(enum.StrEnum):
     PROCESSING = "PROCESSING"
     READY = "READY"
@@ -143,6 +149,12 @@ class Proposal(Base):
         ForeignKey("proposals.id", ondelete="SET NULL"), index=True
     )
     revision: Mapped[int] = mapped_column(Integer, server_default=text("1"), default=1)
+    # Parts the salesperson confirmed: section -> {hash, by, at}. A changed text no longer matches its hash.
+    checks: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"), default=dict)
+    # What the client decided, as the salesperson recorded it. Separate from the status: SENT is final.
+    outcome: Mapped[str | None]
+    outcome_reason: Mapped[str | None]
+    outcome_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = _now()
 
@@ -282,6 +294,8 @@ class Submission(Base):
     recipient_name: Mapped[str]
     company_name: Mapped[str]
     salesperson_name: Mapped[str]
+    # Printed in the document. Empty on those submitted before offers had an end date.
+    valid_until: Mapped[date | None]
     submitted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None]

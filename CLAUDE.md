@@ -1,0 +1,5 @@
+- Never commit secrets such as API keys, `DEMO_PASSWORD` or `LINK_SECRET`; set them with `fly secrets set`.
+- Run backend tests with `cd backend && uv run pytest`, against a database whose name ends in `_test`.
+- Keep the auto-generated `BEGIN:nextjs-agent-rules` block in `frontend/AGENTS.md`; do not remove it from a diff.
+- Read the relevant guide in `node_modules/next/dist/docs/` before writing any Next.js code.
+- Before finishing backend changes, run `uv run ruff check .` and `uv run ruff format --check .` in `backend/`.

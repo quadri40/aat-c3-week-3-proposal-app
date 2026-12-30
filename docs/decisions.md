@@ -49,8 +49,8 @@ Fly offers spending alerts but no documented hard cap, so hosting spend must be 
 Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 
 - The form is the source of truth and call notes are optional. Without notes, `DRAFT` goes straight to `GENERATING`.
-- Extraction fills only empty fields. Conflicts are shown for the salesperson to resolve, and block generating until they are.
-- Price and timeline taken from call notes must be word-for-word quotes, checked by code. A price already on the form is never sent; code compares it.
+- Extraction fills only empty fields, and never price or timeline (section 11). Conflicts are shown for the salesperson to resolve, and block generating until they are.
+- Price and timeline found in call notes must be word-for-word quotes, checked by code. They are shown beside the form, and a person enters the figures (changed 2026-12-30).
 - Call notes can only be read before the first draft. Approvers can't see them.
 - Rejection is a recorded event with a required comment, and the status returns to `IN_REVIEW`.
 - Content is locked in `PENDING_APPROVAL`. The salesperson can withdraw it.
@@ -61,7 +61,7 @@ Recovery states: `GENERATION_FAILED`, `DELIVERY_FAILED`, `DELIVERY_UNCERTAIN`
 
 - Client name, client email, company name and needs summary are required before generating.
 - Other gaps are marked `[MISSING]`. Any unresolved marker blocks submission for approval, with no override.
-- Code inserts price and timeline exactly as entered. The AI never writes or rewrites them.
+- Code lays out price and timeline from what a person entered, and works out the total. The AI never writes or rewrites them.
 - Deliverables may only expand on the recommended services. The approach may be AI-drafted, and is labelled as AI-proposed for reviewers.
 - No model is hardcoded. An Admin sets model, effort and fallback separately for extraction, generation and regeneration, from a tested list. API keys stay in server secrets.
 - Starting default: Claude Opus 5.6, which requires 30-day data retention. Fallback: OpenAI.
@@ -155,7 +155,43 @@ Client identifiers are replaced with placeholders before any text leaves for Ant
 | Immutable log holds the full proposal | It holds a hash; content is deletable |
 | Targets of 99% or more | Actual run counts reported |
 
-## 11. Needed from the owner
+## 11. Offers, outcomes and the home page (added 2026-12-30)
+
+The first drafts read well but left out what a client needs to say yes, and what we need to deliver.
+
+**What a proposal contains**
+
+- Nine sections: introduction, scope with what is not included, approach, deliverables each with "Done when", timeline, pricing, what we need from the client with our assumptions, how we'll measure success, and next steps.
+- One-off projects only. Ongoing support can be offered as a priced option outside the total.
+- Measures of success come only from goals the client stated. With none, the section is left out.
+- No "Why us" section or case studies: we have no approved facts to put in them.
+
+**Prices and dates**
+
+- A person enters prices, payments and milestones as rows. Code adds up the total and splits the payments. The AI never sees them.
+- Payments must add up to 100%. A price range can go in the notes instead of a fixed price, and counts as "no fixed price".
+- Milestones count from the start of the work, because calendar dates go wrong when signing is late.
+- An offer is open for up to 30 days from submission, the same as the client's link. The date is part of the approved text, and an offer that has ended can't be sent.
+
+**Checking the AI's suggestions**
+
+- The salesperson ticks "I've checked this" on the scope, the approach, and what we need from the client. All three are needed before submitting. Changing the text clears the tick, and the approver sees who checked.
+
+**After sending**
+
+- The owner records won, lost (with a reason) or no decision. This sits beside the status, so `SENT` stays permanent. The client never sees it.
+
+**Home page**
+
+- It starts with what needs action and why, then a few numbers, then search and filters. Admins see none of it.
+- Values in different currencies are never added together. The win rate always shows its counts. Only the latest sent revision counts.
+- Search words stay out of the page's address, because they are often a client's name.
+
+**Proposals from before this change**
+
+- Sent ones stay exactly as they were. For the others, and for new revisions, the old price and timeline text moves to the notes. They need rows filled in and a new draft before they can be submitted.
+
+## 12. Needed from the owner
 
 - [ ] The domain, and access to its DNS settings
 - [ ] Inboxes allowed to receive demo emails

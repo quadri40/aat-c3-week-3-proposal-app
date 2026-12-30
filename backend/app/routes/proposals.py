@@ -9,21 +9,34 @@ from app.schemas import (
     AuditOut,
     CallNotesOut,
     ConflictIn,
+    DashboardOut,
     DecisionIn,
     DocumentOut,
     ExtractIn,
     LinkAccessOut,
+    OutcomeIn,
     ProposalCreate,
     ProposalOut,
     ProposalPage,
     ProposalUpdate,
     ResolveIn,
+    SectionCheck,
     SectionEdit,
     SectionRewrite,
     SubmitIn,
     VersionIn,
 )
-from app.services import approvals, delivery, documents, extraction, proposals, sections, tracking
+from app.services import (
+    approvals,
+    delivery,
+    documents,
+    extraction,
+    outcomes,
+    overview,
+    proposals,
+    sections,
+    tracking,
+)
 
 router = APIRouter(prefix="/api/proposals", tags=["proposals"])
 
@@ -34,8 +47,15 @@ def list_proposals(
     db: Db,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    q: Annotated[str, Query(max_length=200)] = "",
+    view: overview.View = "all",
 ) -> ProposalPage:
-    return proposals.list_page(db, user, offset, limit)
+    return overview.list_page(db, user, offset, limit, q, view)
+
+
+@router.get("/dashboard")
+def dashboard(user: CurrentUser, db: Db) -> DashboardOut:
+    return overview.dashboard(db, user)
 
 
 @router.post("", status_code=201)
@@ -85,6 +105,16 @@ def rewrite_section(
     proposal_id: UUID, key: str, body: SectionRewrite, user: CurrentUser, db: Db
 ) -> ProposalOut:
     return sections.request_rewrite(db, user, proposal_id, body.version, key, body.request)
+
+
+@router.put("/{proposal_id}/sections/{key}/check")
+def check_section(proposal_id: UUID, key: str, body: SectionCheck, user: CurrentUser, db: Db) -> ProposalOut:
+    return sections.check(db, user, proposal_id, body.version, key, body.checked)
+
+
+@router.put("/{proposal_id}/outcome")
+def record_outcome(proposal_id: UUID, body: OutcomeIn, user: CurrentUser, db: Db) -> ProposalOut:
+    return outcomes.record(db, user, proposal_id, body)
 
 
 @router.post("/{proposal_id}/submit")

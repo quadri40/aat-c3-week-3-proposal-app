@@ -48,11 +48,28 @@ export function DeliveryPanel({ proposal, submission }: { proposal: Proposal; su
         <div className="space-y-3">
           <p className="text-sm">
             We&apos;ll email <span className="wrap-anywhere font-medium">{submission.recipient_email}</span> a private link to
-            the approved proposal. Editing the proposal now cancels the approval.
+            the approved proposal.{" "}
+            {submission.valid_until && `The offer is open until ${formatDate(submission.valid_until)}. `}
+            Editing the proposal now cancels the approval.
           </p>
-          <Button disabled={action.busy} onClick={() => action.run(() => api.send(id, version))}>
-            {status === "DELIVERY_FAILED" ? "Try sending again" : "Send to client"}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={action.busy} onClick={() => action.run(() => api.send(id, version))}>
+              {status === "DELIVERY_FAILED" ? "Try sending again" : "Send to client"}
+            </Button>
+            {can("withdraw") && (
+              <Button
+                variant="secondary"
+                disabled={action.busy}
+                onClick={() => {
+                  if (window.confirm("Take this back? That cancels the approval, and it needs approving again.")) {
+                    action.run(() => api.withdraw(id, version));
+                  }
+                }}
+              >
+                Take it back to edit
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {can("resolve") && (

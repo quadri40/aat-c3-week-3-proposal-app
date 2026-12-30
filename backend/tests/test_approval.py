@@ -1,10 +1,11 @@
 import io
+from datetime import date, timedelta
 
 import pytest
 from pypdf import PdfReader
 from sqlalchemy import text
 
-from app import pdf
+from app import content, pdf
 from app.models import User
 from app.schemas import fingerprint
 from app.worker import run_once
@@ -15,13 +16,14 @@ from tests.conftest import GOOD_DRAFT, INTAKE
 def draft(sign_in, provider):
     """A generated proposal in review, with its owner's client."""
 
-    def make(intake=INTAKE):
+    def make(intake=INTAKE, checked=True):
         provider(GOOD_DRAFT)
         sales = sign_in("sales")
         p = sales.post("/api/proposals", json={"intake": intake}).json()
         assert sales.post(url(p, "generate"), json={"version": p["version"]}).status_code == 202
         run_once()
-        return sales, sales.get(url(p)).json()
+        p = sales.get(url(p)).json()
+        return sales, check_all(sales, p) if checked else p
 
     return make
 
@@ -34,8 +36,25 @@ def act(client, p, action, **body):
     return client.post(url(p, action), json={"version": p["version"], **body})
 
 
+def check(client, p, key, checked=True):
+    body = {"version": p["version"], "checked": checked}
+    return client.put(url(p, f"sections/{key}/check"), json=body)
+
+
+def check_all(client, p):
+    for key in content.CONFIRMED:
+        r = check(client, p, key)
+        assert r.status_code == 200, r.text
+        p = r.json()
+    return p
+
+
 def body_of(p, key):
     return next(s["body"] for s in p["content"]["sections"] if s["key"] == key)
+
+
+def tables_of(p, key):
+    return next(s["tables"] for s in p["content"]["sections"] if s["key"] == key)
 
 
 def submitted(draft):
@@ -57,6 +76,7 @@ def test_editing_one_section_leaves_the_rest_alone(draft):
     r = sales.put(url(p, "sections/project_scope"), json={"version": p["version"], "body": "New *scope*."})
     after = r.json()
     assert body_of(after, "project_scope") == "New *scope*."
+    assert set(after["checks"]) == {"recommended_approach", "client_needs"}
     assert after["content"]["number"] == 2
     before = {s["key"]: s for s in p["content"]["sections"] if s["key"] != "project_scope"}
     assert before == {s["key"]: s for s in after["content"]["sections"] if s["key"] != "project_scope"}
@@ -77,24 +97,24 @@ def test_stale_edit_is_refused(draft):
 
 def test_new_price_reaches_the_draft_without_the_ai(draft):
     sales, p = draft()
-    intake = p["intake"] | {"estimated_pricing": "$20,000"}
+    intake = p["intake"] | {"price_items": [{"description": "Build", "amount": "20,000"}]}
     after = sales.put(url(p, "intake"), json={"version": p["version"], "intake": intake}).json()
-    assert body_of(after, "pricing") == "$20,000"
+    assert tables_of(after, "pricing")[0]["total"] == ["Total", "$20,000"]
     assert not after["content"]["may_be_outdated"]
 
 
 def test_rewrite_changes_one_section_and_hides_price_and_names(draft, provider):
     sales, p = draft()
-    fake = provider({"body": "Shorter scope for [[COMPANY_NAME]]."})
+    fake = provider({"body": "Shorter scope for [[COMPANY_NAME]].\n\n**Not included**\n\n- The ERP"})
     r = act(sales, p, "sections/project_scope/rewrite", request="Shorter please, for Dana Reyes")
     assert r.status_code == 202 and r.json()["status"] == "GENERATING"
     run_once()
     after = sales.get(url(p)).json()
     assert after["status"] == "IN_REVIEW"
-    assert body_of(after, "project_scope") == "Shorter scope for Acme Robotics Ltd."
+    assert body_of(after, "project_scope").startswith("Shorter scope for Acme Robotics Ltd.")
     assert body_of(after, "introduction") == body_of(p, "introduction")
     assert "Shorter please, for [[CLIENT_NAME]]" in fake.prompts[0]
-    for private in ("Dana", "Acme", "18,500", "6 weeks"):
+    for private in ("Dana", "Acme", "15000", "Discovery", "6 weeks"):
         assert private not in fake.prompts[0]
 
 
@@ -112,10 +132,10 @@ def test_failed_rewrite_keeps_the_draft(draft, provider):
 
 
 def test_missing_information_blocks_submission_until_written(draft):
-    sales, p = draft(INTAKE | {"estimated_pricing": ""})
+    sales, p = draft(INTAKE | {"price_items": [], "estimated_pricing": ""})
     r = act(sales, p, "submit")
     assert r.status_code == 422 and "Pricing" in r.json()["error"]["message"]
-    intake = p["intake"] | {"estimated_pricing": "$9,000"}
+    intake = p["intake"] | {"estimated_pricing": "Between $9,000 and $12,000"}
     p = sales.put(url(p, "intake"), json={"version": p["version"], "intake": intake}).json()
     assert act(sales, p, "submit").status_code == 200
 
@@ -130,8 +150,9 @@ def test_outdated_draft_needs_confirming(draft):
 
 def test_download_has_the_exact_text_and_nothing_active(draft, sign_in):
     sales, p = draft(INTAKE | {"estimated_pricing": "₦1,850,000 or £900 *net* <script>x</script>"})
-    hostile = "Safe **bold** ![x](http://127.0.0.1:1/a.png) <img src='file:///etc/passwd'>"
+    hostile = "Safe **bold** ![x](http://127.0.0.1:1/a.png) <img src='file:///etc/passwd'>\nNot included"
     p = sales.put(url(p, "sections/project_scope"), json={"version": p["version"], "body": hostile}).json()
+    p = check_all(sales, p)
     p = act(sales, p, "submit").json()
     r = sales.get(url(p, f"submissions/{p['submission']['id']}/pdf"))
     assert r.headers["content-type"] == "application/pdf"
@@ -141,6 +162,10 @@ def test_download_has_the_exact_text_and_nothing_active(draft, sign_in):
         "Acme Robotics Ltd",
         "₦1,850,000 or £900 *net* <script>x</script>",
         "6 weeks, starting in January",
+        "Weeks 1-2 Discovery An agreed process map",
+        "Total $18,500",
+        "On signing 50% $9,250",
+        "This offer, including its prices, is open until",
     ):
         assert expected in words
     assert "root:" not in words
@@ -159,7 +184,9 @@ def test_no_pdf_is_kept(draft, db):
 def test_approver_reads_the_locked_version(draft, sign_in):
     _, p = submitted(draft)
     shown = sign_in("approver").get(url(p, f"submissions/{p['submission']['id']}")).json()
-    assert shown["sections"] == p["content"]["sections"]
+    assert shown["sections"][:-1] == p["content"]["sections"][:-1]
+    ends = date.today() + timedelta(days=30)
+    assert f"open until {ends.day} {ends:%B %Y}" in shown["sections"][-1]["body"]
     assert shown["company_name"] == "Acme Robotics Ltd" and shown["salesperson_name"] == "Sam Sales"
 
 
@@ -174,9 +201,12 @@ def test_locked_version_that_was_tampered_with_is_not_shown(draft, db):
 
 def test_changing_the_pdf_layout_means_a_new_template_version():
     section = {"key": "a", "title": "T", "body": "- **b**", "origin": "ai"}
-    layout = pdf.to_html([section, section | {"origin": "entered"}], "C", "S", "D")
+    table = {"title": "P", "columns": ["Item", "Price"], "rows": [["<b>", "$1"]], "total": ["Total", "$1"]}
+    entered = section | {"origin": "entered", "tables": [table]}
+    layout = pdf.to_html([section, entered], "C", "S", "D")
+    assert "<b>" not in layout
     # Changed the layout? Raise TEMPLATE_VERSION, then record the new pair here.
-    assert (pdf.TEMPLATE_VERSION, fingerprint(layout)[:16]) == ("1", "43175d295319f062")
+    assert (pdf.TEMPLATE_VERSION, fingerprint(layout)[:16]) == ("2", "679435b1f576e428")
 
 
 def test_pdf_failure_submits_nothing(draft, monkeypatch):
@@ -263,4 +293,4 @@ def test_audit_log_ties_the_approval_to_the_text_and_holds_no_client_details(dra
     assert approved.details["template_version"] == pdf.TEMPLATE_VERSION
     assert db.get(User, approved.actor_id).name == "approver"
     everything = str(rows)
-    assert not any(private in everything for private in ("Dana", "Acme", "18,500"))
+    assert not any(private in everything for private in ("Dana", "Acme", "15000"))

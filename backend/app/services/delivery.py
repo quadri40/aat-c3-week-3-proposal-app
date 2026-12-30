@@ -81,6 +81,14 @@ def send(db: Session, user: User, proposal_id: uuid.UUID, version: int) -> Propo
         or submission.state != SubmissionState.APPROVED
     ):
         raise wrong_state(proposal, "Only an approved proposal can be sent.")
+    if submission.valid_until and submission.valid_until < datetime.now(UTC).date():
+        raise AppError(
+            "OFFER_EXPIRED",
+            "This offer's end date has passed. Take it back, then submit it again for a new date.",
+            status=409,
+            stage="delivery",
+            proposal_id=str(proposal_id),
+        )
     _start(db, proposal, submission, user, "delivery.requested")
     return saved(db, user, proposal)
 
@@ -109,14 +117,15 @@ def resolve(db: Session, user: User, proposal_id: uuid.UUID, version: int, outco
 
 
 def message(delivery: Delivery, submission: Submission, reply_to: str) -> mail.Message:
-    expires = delivery.link_expires_at
+    expires, offer_ends = delivery.link_expires_at, submission.valid_until
+    offer = f"The offer is open until {offer_ends.day} {offer_ends:%B %Y}.\n" if offer_ends else ""
     return mail.Message(
         to=submission.recipient_email,
         subject=f"Your proposal from Koya Talent for {submission.company_name}",
         text=(
             f"Hello {submission.recipient_name},\n\n"
             f"Your proposal from Koya Talent is ready:\n{links.url(delivery.id)}\n\n"
-            f"The link is private to you and works until {expires.day} {expires:%B %Y}.\n\n"
+            f"{offer}The link is private to you and works until {expires.day} {expires:%B %Y}.\n\n"
             f"{submission.salesperson_name}\nKoya Talent\n"
         ),
         key=f"delivery-{delivery.id}",

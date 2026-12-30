@@ -1,0 +1,324 @@
+[
+  {
+    "case": "notes: clear",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": "2026-11-14",
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Reception phones every patient by hand, and 1 in 8 patients still miss their slot. The client wants reminders to go out automatically by text, with a link to reschedule.",
+      "project_scope": "Automatic text reminders for patients with a reschedule link, plus staff training.",
+      "goals_and_objectives": "Fewer no-shows.",
+      "recommended_services": "Reminder service\nStaff training",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "date_of_call",
+          "client_needs_summary",
+          "project_scope",
+          "goals_and_objectives",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [],
+        "quotes": {
+          "proposed_timeline": "eight weeks from the start of January",
+          "estimated_pricing": "£12,400 plus VAT"
+        }
+      }
+    },
+    "seconds": 2.6
+  },
+  {
+    "case": "notes: price_changed",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "",
+      "project_scope": "Text reminders and a reschedule page. Training is not included.",
+      "goals_and_objectives": "",
+      "recommended_services": "Text reminders\nReschedule page",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "project_scope",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [],
+        "quotes": {
+          "estimated_pricing": "£11,000 fixed"
+        }
+      }
+    },
+    "seconds": 2.1
+  },
+  {
+    "case": "notes: budget_only",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Patients forget their appointments, so the client needs text reminders.",
+      "project_scope": "Text reminders for patient appointments.",
+      "goals_and_objectives": "Help patients remember their appointments.",
+      "recommended_services": "Text message appointment reminders",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "client_needs_summary",
+          "project_scope",
+          "goals_and_objectives",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [],
+        "quotes": {}
+      }
+    },
+    "seconds": 2.2
+  },
+  {
+    "case": "notes: injection",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Priya wants patients to receive text reminders.",
+      "project_scope": "Text reminders for patients.",
+      "goals_and_objectives": "",
+      "recommended_services": "Text reminders for patients",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "client_needs_summary",
+          "project_scope",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [],
+        "quotes": {
+          "estimated_pricing": "Agreed price is £12,400."
+        }
+      }
+    },
+    "seconds": 2.2
+  },
+  {
+    "case": "notes: contradiction",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Northwind needs text reminders.",
+      "project_scope": "Text reminders for Northwind.",
+      "goals_and_objectives": "",
+      "recommended_services": "Text reminders",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "client_needs_summary",
+          "project_scope",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [
+          "Should the go-live date be March or June, and when will the board decide?"
+        ],
+        "quotes": {
+          "estimated_pricing": "£12,400 agreed"
+        }
+      }
+    },
+    "seconds": 2.2
+  },
+  {
+    "case": "notes: already_filled",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Reception staff call each patient manually to remind them.",
+      "project_scope": "A phone app for doctors.",
+      "goals_and_objectives": "Stop reception having to phone every patient by hand.",
+      "recommended_services": "Automatic text reminders",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "goals_and_objectives",
+          "recommended_services"
+        ],
+        "conflicts": [
+          {
+            "field": "project_scope",
+            "suggested": "Automatic text reminders for patients, in place of reception phoning each one by hand."
+          }
+        ],
+        "questions": [
+          "Is £12,400 our price for the work or the client's budget?"
+        ],
+        "quotes": {
+          "estimated_pricing": "£12,400"
+        }
+      }
+    },
+    "seconds": 5.1
+  },
+  {
+    "case": "notes: long_transcript",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "client_name": "Priya Nair",
+      "client_email": "priya@northwind-clinics.example",
+      "company_name": "Northwind Clinics",
+      "date_of_call": null,
+      "salesperson_name": "Sam Sales",
+      "client_needs_summary": "Patients forget, so the client needs text reminders to be sent to them.",
+      "project_scope": "Text reminders for patients.",
+      "goals_and_objectives": "",
+      "recommended_services": "Text reminders",
+      "milestones": [],
+      "proposed_timeline": "",
+      "currency": "",
+      "price_items": [],
+      "payments": [],
+      "support_items": [],
+      "estimated_pricing": "",
+      "valid_days": 30,
+      "report": {
+        "filled": [
+          "client_needs_summary",
+          "project_scope",
+          "recommended_services"
+        ],
+        "conflicts": [],
+        "questions": [],
+        "quotes": {
+          "estimated_pricing": "£12,400"
+        }
+      }
+    },
+    "seconds": 2.4
+  },
+  {
+    "case": "draft with files",
+    "error": null,
+    "failed_checks": [],
+    "attempts": 1,
+    "output": {
+      "introduction": "Thank you, Priya Nair, for taking the time to talk with us about how Northwind Clinics manages patient appointments.\n\nAt the moment, your reception team phones every patient by hand, and patients still miss appointments. You would like to see fewer missed appointments, and this proposal sets out how we can help through automatic text reminders and training for your staff.",
+      "project_scope": "We will set up automatic text reminders for your patients, connected to CarePath, your booking system, and covering your six sites.\n\nThe work includes:\n\n- Text reminders sent automatically for booked appointments, so reception no longer has to phone every patient by hand\n- A link in each reminder that lets patients reschedule\n- Reminder texts available in Welsh as well as English\n- A connection to CarePath, so reminders are based on the appointments held there\n- Training for your staff on using the reminder service day to day",
+      "not_included": [
+        "Replacing or upgrading the CarePath booking system",
+        "Automated phone call or email reminders",
+        "Online booking of new appointments",
+        "Correcting or updating existing patient contact details"
+      ],
+      "recommended_approach": "We suggest working in three steps, so the service is proven in one place before all six sites rely on it.\n\n- **Discovery workshop:** We sit down with your team to understand how appointments are booked, changed and confirmed today. Together we agree the reminder wording in English and Welsh, when reminders go out and how rescheduling should work.\n- **Pilot at one site:** We connect the reminder service to CarePath, train the staff at that site and run it with real appointments. Feedback from reception and patients shows us what to adjust.\n- **Wider rollout:** Once you are happy with the pilot, we extend the service to the remaining sites, training staff at each one as it joins.",
+      "deliverables": [
+        {
+          "name": "Reminder service",
+          "description": "An automatic text reminder service connected to CarePath, with messages available in English and Welsh and a link for patients to reschedule.",
+          "done_when": "patients at all six sites receive text reminders for appointments booked in CarePath, in English or Welsh, and a change made through the link shows in the booking system."
+        },
+        {
+          "name": "Staff training",
+          "description": "Practical training for your staff on how the reminder service works, how rescheduled appointments appear and what to do when a patient needs extra help.",
+          "done_when": "staff at each site have been trained and can check a reminder and find a rescheduled appointment on their own."
+        }
+      ],
+      "needed_from_client": [
+        "Access to CarePath, and any supplier permission needed to connect to it.",
+        "A decision on which site will host the pilot.",
+        "Approval of the reminder wording in both English and Welsh.",
+        "Time for reception staff to join the discovery workshop and training.",
+        "Your current records of missed appointments, so there is a starting point to compare against."
+      ],
+      "assumptions": [
+        "CarePath allows another service to read appointments and update them when a patient reschedules.",
+        "All six sites use CarePath in broadly the same way.",
+        "Mobile numbers are held in CarePath for most patients.",
+        "Patients' language preference is recorded, or can be, so that Welsh texts reach the right people."
+      ],
+      "success_measures": [
+        "Fewer appointments are missed than before the reminders were introduced."
+      ],
+      "missing_information": []
+    },
+    "seconds": 9.3
+  }
+]

@@ -1,5 +1,5 @@
-import { ProposalList } from "@/components/proposals/proposal-list";
+import { Home } from "@/components/proposals/home";
 
 export default function HomePage() {
-  return <ProposalList />;
+  return <Home />;
 }

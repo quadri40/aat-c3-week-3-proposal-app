@@ -7,10 +7,11 @@
 ## How a proposal moves
 
 1. **Details.** Typed into a form, read from call notes, or sent in by a call notetaker. A person checks anything the AI read.
-2. **Draft.** The AI writes the words. Our code inserts the price and timeline exactly as entered, and marks gaps `[MISSING]`.
-3. **Review.** The salesperson edits or rewrites one section at a time. A draft with gaps can't be submitted.
+2. **Draft.** The AI writes the words. Our code lays out the prices, payments and milestones a person entered, works out the total, and marks gaps `[MISSING]`.
+3. **Review.** The salesperson edits or rewrites one section at a time, and ticks that they checked what the AI suggested. A draft with gaps or unticked parts can't be submitted.
 4. **Approval.** Submitting locks the text. Someone other than the author approves it or asks for changes.
-5. **Delivery.** The salesperson presses Send. The client gets a link that expires after 30 days, with a PDF download.
+5. **Delivery.** The salesperson presses Send. The client gets a link that expires after 30 days, with a PDF download. The offer has its own end date, up to 30 days.
+6. **Outcome.** The salesperson records won, lost or no decision. The home page shows what needs attention, and a few numbers.
 
 ## Parts
 
@@ -37,7 +38,7 @@
 - **Client details:** names, emails and phone numbers are swapped for placeholders before anything goes to an AI provider. A shortened company name can get through.
 - **Approval:** checked on the server and tied to a fingerprint of the exact text. Editing afterwards cancels it.
 - **Log:** approvals and sends are saved together with their log entry, or not at all. The log can't be edited.
-- **Spending:** AI calls stop at $3 a day or $15 in total.
+- **Spending:** AI calls stop at $5 a day or $15 in total.
 - **Email:** only addresses on a server-side list can receive one.
 
 ## If something goes wrong
